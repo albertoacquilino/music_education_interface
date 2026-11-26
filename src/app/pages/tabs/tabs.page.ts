@@ -27,8 +27,18 @@ import { close, musicalNote, musicalNotes, optionsOutline, pulseOutline, setting
 import {
   ActivitySessionService
 } from 'src/app/core/activity/activity-session.service';
+import { initialDarkMode } from '../../services/dark-mode-preference';
 
-type ExerciseMode = 'instrument' | 'tuner';
+
+const MODE_ROUTES = {
+  instrument: 'exercise',
+  tuner: 'intonation',
+} as const;
+type ExerciseMode = keyof typeof MODE_ROUTES;
+
+function isExerciseMode(mode: unknown): mode is ExerciseMode {
+  return typeof mode === 'string' && Object.prototype.hasOwnProperty.call(MODE_ROUTES, mode);
+}
 const INSTRUMENT_OPTIONS = ['trumpet', 'clarinet', 'oboe', 'flute'] as const;
 
 @Component({
@@ -84,27 +94,27 @@ export class TabsComponent implements OnInit, OnDestroy {
   }
 
   private ensureActivityRoute(): void {
-    if (this.router.url.includes('/home/intonation')) {
-      this.exerciseMode = 'tuner';
-    } else if (this.router.url.includes('/home/exercise')) {
-      this.exerciseMode = 'instrument';
+    const current = this.modeFromUrl();
+    if (current) {
+      this.exerciseMode = current;
     } else {
-      const route = this.exerciseMode === 'tuner' ? 'intonation' : 'exercise';
-      void this.router.navigate(['/home', route], { replaceUrl: true });
+      void this.router.navigate(['/home', MODE_ROUTES[this.exerciseMode]], { replaceUrl: true });
     }
     void this.syncIonTabsSelection();
   }
 
   private async syncIonTabsSelection(): Promise<void> {
     try {
-      await this.tabs?.select(
-        this.router.url.includes('/home/intonation')
-          ? 'intonation'
-          : 'exercise'
-      );
+      await this.tabs?.select(MODE_ROUTES[this.modeFromUrl() ?? 'instrument']);
     } catch {
       // Tab may already be selected or tabs not ready yet.
     }
+  }
+
+  private modeFromUrl(): ExerciseMode | null {
+    const mode = (Object.keys(MODE_ROUTES) as ExerciseMode[])
+      .find(m => this.router.url.includes(`/home/${MODE_ROUTES[m]}`));
+    return mode ?? null;
   }
 
   isDisabled(): boolean {
@@ -117,10 +127,9 @@ export class TabsComponent implements OnInit, OnDestroy {
 
   onTabsChange(event: { detail?: { tab?: string }; tab?: string }) {
     const tabId = event.detail?.tab ?? event.tab;
-    if (tabId === 'exercise') {
-      this.exerciseMode = 'instrument';
-    } else if (tabId === 'intonation') {
-      this.exerciseMode = 'tuner';
+    const mode = (Object.keys(MODE_ROUTES) as ExerciseMode[]).find(key => MODE_ROUTES[key] === tabId);
+    if (mode) {
+      this.exerciseMode = mode;
     }
   }
 
@@ -135,7 +144,7 @@ export class TabsComponent implements OnInit, OnDestroy {
     this.applyExerciseModeToSounds();
     this.useFlatsAndSharps = this.retrieveAndParseFromLocalStorage('useFlatsAndSharps', false);
     this.useDynamics = this.retrieveAndParseFromLocalStorage('useDynamics', false);
-    this.isDarkMode = this.retrieveAndParseFromLocalStorage('isDarkMode', false);
+    this.isDarkMode = initialDarkMode();
     this.language = localStorage.getItem('language') ?? 'en';
     this.applyDarkMode(this.isDarkMode);
   }
@@ -151,10 +160,8 @@ export class TabsComponent implements OnInit, OnDestroy {
       instrument = savedInstrument;
     }
 
-    if (savedMode === 'tuner') {
-      mode = 'tuner';
-    } else if (savedMode === 'instrument') {
-      mode = 'instrument';
+    if (isExerciseMode(savedMode)) {
+      mode = savedMode;
     } else if (savedInstrument === 'tuner') {
       mode = 'tuner';
     } else if (savedMode && INSTRUMENT_OPTIONS.includes(savedMode as typeof INSTRUMENT_OPTIONS[number])) {
@@ -179,7 +186,6 @@ export class TabsComponent implements OnInit, OnDestroy {
     localStorage.setItem('selectedInstrument', this.selectedInstrument);
     localStorage.setItem('useFlatsAndSharps', JSON.stringify(this.useFlatsAndSharps));
     localStorage.setItem('useDynamics', JSON.stringify(this.useDynamics));
-    localStorage.setItem('isDarkMode', JSON.stringify(this.isDarkMode));
     localStorage.setItem('language', this.language);
   }
 
@@ -196,15 +202,15 @@ export class TabsComponent implements OnInit, OnDestroy {
   }
 
   async switchMode(event: CustomEvent) {
-    const mode = event.detail.value as ExerciseMode;
-    if (mode !== 'instrument' && mode !== 'tuner') {
+    const mode = event.detail.value;
+    if (!isExerciseMode(mode)) {
       return;
     }
 
     this.exerciseMode = mode;
     this.applyExerciseModeToSounds();
 
-    if (mode === 'tuner') {
+    if (mode !== 'instrument') {
       await this.prepareTunerMedia();
     } else {
       await this.prepareExerciseMedia();
@@ -214,7 +220,7 @@ export class TabsComponent implements OnInit, OnDestroy {
   }
 
   async openActivity(mode: ExerciseMode): Promise<void> {
-    const route = mode === 'tuner' ? 'intonation' : 'exercise';
+    const route = MODE_ROUTES[mode];
     if (this.router.url.includes(`/home/${route}`)) {
       return;
     }
@@ -259,6 +265,8 @@ export class TabsComponent implements OnInit, OnDestroy {
   switchDarkMode(event: CustomEvent) {
     this.isDarkMode = event.detail.checked;
     this.applyDarkMode(this.isDarkMode);
+    // Saved only here: until the user chooses, the app follows the system.
+    localStorage.setItem('isDarkMode', JSON.stringify(this.isDarkMode));
     this.saveStateToLocalStorage();
     this.emitSettingsUpdated();
   }
