@@ -1,6 +1,7 @@
 import {
   normalizeAudioFrame,
   PITCH_MINIMUM_HZ,
+  PitchService,
   scaleArrayToMinusOneToOne
 } from './pitch.service';
 
@@ -35,5 +36,24 @@ describe('PitchService current detector preprocessing', () => {
 
     expect(result.kind).toBe('invalid');
     expect(Array.from(result.data)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('PitchService microphone release', () => {
+  it('detaches and closes the worklet port before releasing the WASM buffers', () => {
+    const service = new PitchService();
+    const port = { onmessage: () => undefined, close: jasmine.createSpy('port.close') };
+    const node = { port, disconnect: jasmine.createSpy('node.disconnect') };
+    const free = jasmine.createSpy('wasm.free').and.callFake(() => {
+      expect(port.onmessage).toBeNull();
+      expect(port.close).toHaveBeenCalledTimes(1);
+    });
+    Object.assign(service, { accumNode: node, wasmModule: { _free: free }, ptr: 8, ptrPitches: 16 });
+
+    service.disconnect();
+    service.disconnect();
+
+    expect(node.disconnect).toHaveBeenCalledTimes(1);
+    expect(free.calls.allArgs()).toEqual([[16], [8]]);
   });
 });

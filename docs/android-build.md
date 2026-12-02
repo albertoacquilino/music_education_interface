@@ -10,7 +10,7 @@ The Android app remains `com.meiteam.trumpet`, version name `1.4.3`, version cod
 - Gradle 8.11.1 via the checked-in wrapper, with distribution SHA-256 verification; AGP 8.10.1. This AGP release explicitly supports API 36 and Java 17.
 - Existing web dependencies: use a Node/npm combination compatible with Angular 15. Validation used Node 18.20.8 and npm 10.8.2. These are legacy tools; modernization is a separate task.
 
-Google Play currently requires API 36 for phone/tablet updates. Compile and target SDK are both 36. Capacitor core/Android/iOS/CLI remain 6.2.3; native plugin packages, AndroidX and Google Services versions are retained. The shared `kotlin_version` is 2.2.21 so Kotlin compilation uses a documented supported Gradle/AGP combination instead of the microphone plugin's old 1.9.10 default.
+Google Play currently requires API 36 for phone/tablet updates. Compile and target SDK are both 36. Capacitor core/Android/iOS/CLI remain 6.2.3; AndroidX and the remaining native plugin versions are retained. The shared `kotlin_version` is 2.2.21 so Kotlin compilation uses a documented supported Gradle/AGP combination instead of the microphone plugin's old 1.9.10 default.
 
 ## Build and checks
 

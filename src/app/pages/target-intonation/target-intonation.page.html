@@ -3,60 +3,56 @@
     <main class="intonation-page">
       <header class="activity-header surface-panel">
         <div>
-          <p class="eyebrow">Event-driven activity</p>
-          <h1>Target Intonation</h1>
-          <p>{{ selectedInstrumentName }} · A4 {{ referenceA4Hz }} Hz</p>
+          <h1>{{ 'targetIntonation' | translate }}</h1>
+          <p>{{ selectedInstrumentName }} · <bdi>A4 {{ i18n.number(referenceA4Hz) }} Hz</bdi></p>
         </div>
         <div class="activity-progress" *ngIf="state">
-          Target {{ state.targetNumber }} of {{ state.targetCount }}
-          <span>Attempt {{ state.attemptIndex }} of {{ state.maximumAttempts }}</span>
+          {{ 'targetProgress' | translate:{ current: state.targetNumber, total: state.targetCount } }}
+          <span>{{ 'attemptProgress' | translate:{ current: state.attemptIndex, total: state.maximumAttempts } }}</span>
         </div>
       </header>
 
       <section class="start-panel surface-panel" *ngIf="!activityRunning && !activityStarting">
         <div>
-          <h2>Match explicit written targets</h2>
-          <p>
-            Produce the sounding pitch for each written note and hold it
-            steadily inside the configured tolerance.
-          </p>
+          <h2>{{ 'matchTarget' | translate }}</h2>
+          <p>{{ 'holdTarget' | translate }}</p>
         </div>
         <ion-item lines="none">
           <ion-toggle [(ngModel)]="playReferenceTone" justify="space-between">
-            Play reference tone
+            {{ 'playReference' | translate }}
           </ion-toggle>
         </ion-item>
         <p class="terminal-message" *ngIf="terminalMessage">{{ terminalMessage }}</p>
         <ion-button expand="block" size="large" (click)="start()">
-          {{ terminalResult ? 'Restart activity' : 'Start activity' }}
+          {{ (terminalResult ? 'restartActivity' : 'startActivity') | translate }}
         </ion-button>
       </section>
 
       <section class="starting-panel surface-panel" *ngIf="activityStarting">
         <ion-spinner name="crescent"></ion-spinner>
-        <p>Opening pitch session…</p>
+        <p>{{ 'openingPitch' | translate }}</p>
       </section>
 
       <ng-container *ngIf="activityRunning && state">
-        <section class="target-panel surface-panel" aria-label="Written target">
+        <section class="target-panel surface-panel" [attr.aria-label]="'writtenTarget' | translate">
           <div class="target-copy">
-            <p class="eyebrow">Written target</p>
-            <h2>{{ targetLabel() }}</h2>
+            <p class="eyebrow">{{ 'writtenTarget' | translate }}</p>
+            <h2><bdi dir="ltr">{{ targetLabel() }}</bdi></h2>
             <p *ngIf="state.kind === 'presenting-target'">
-              Reference tone:
-              {{ state.referencePlayback === 'playing' ? 'playing' :
-                 state.referencePlayback === 'failed' ? 'unavailable' : 'not requested' }}
+              {{ (state.referencePlayback === 'playing' ? 'referencePlaying' :
+                 state.referencePlayback === 'failed' ? 'referenceUnavailable' : 'referenceDisabled') | translate }}
             </p>
           </div>
           <score-view
             *ngIf="score"
+            dir="ltr"
             [score]="score"
             [language]="language"
           ></score-view>
         </section>
 
         <section class="tracking-grid">
-          <div class="gauge-panel surface-panel" aria-label="Target-relative tuner">
+          <div class="gauge-panel surface-panel" [attr.aria-label]="'targetTuner' | translate">
             <chromatic-tuner
               [refFrequencyValue$]="referenceA4Hz"
               [pitchHz]="detectedPitchHz"
@@ -65,53 +61,52 @@
           </div>
 
           <div class="feedback-panel surface-panel" aria-live="polite">
-            <p class="eyebrow">Detected pitch</p>
+            <p class="eyebrow">{{ 'detectedPitch' | translate }}</p>
             <h2>{{ detectedPitchLabel() }}</h2>
             <p class="cents-reading">{{ centsLabel() }}</p>
             <p class="feedback-label" [attr.data-band]="feedback?.band ?? 'presenting'">
-              {{ state.kind === 'presenting-target' ? 'Read and listen to the target' : feedbackLabel() }}
+              {{ state.kind === 'presenting-target' ? ('readAndListen' | translate) : feedbackLabel() }}
             </p>
 
             <div class="stability">
               <div>
-                <span>Stable hold</span>
-                <span>{{ (stabilityProgress * 100) | number:'1.0-0' }}%</span>
+                <span>{{ 'stableHold' | translate }}</span>
+                <span>{{ i18n.number(stabilityProgress, { style: 'percent' }) }}</span>
               </div>
-              <ion-progress-bar [value]="stabilityProgress"></ion-progress-bar>
+              <ion-progress-bar [attr.aria-label]="'stableHold' | translate" [value]="stabilityProgress"></ion-progress-bar>
             </div>
 
             <div class="attempt-result" *ngIf="state.kind === 'attempt-result'">
               <strong>{{ attemptMessage() }}</strong>
               <span>
-                {{ state.result.validEstimateCount }} valid estimates ·
-                {{ state.result.wrongNoteCount }} wrong-note estimates
+                {{ 'estimates' | translate:{ valid: state.result.validEstimateCount, wrong: state.result.wrongNoteCount } }}
               </span>
             </div>
           </div>
         </section>
 
-        <section class="activity-controls surface-panel" aria-label="Activity controls">
+        <section class="activity-controls surface-panel" [attr.aria-label]="'activityControls' | translate">
           <ion-button
             *ngIf="state.kind === 'attempt-result' && state.canRetry"
             (click)="dispatch({ type: 'retry-attempt' })"
           >
-            Retry
+            {{ 'retry' | translate }}
           </ion-button>
           <ion-button
             *ngIf="state.kind === 'attempt-result' && state.canProceed"
             (click)="dispatch({ type: 'next-target' })"
           >
-            Next target
+            {{ 'nextTarget' | translate }}
           </ion-button>
           <ion-button
             color="medium"
             *ngIf="state.kind !== 'attempt-result' || state.canSkip"
             (click)="dispatch({ type: 'skip-target' })"
           >
-            Skip target
+            {{ 'skipTarget' | translate }}
           </ion-button>
           <ion-button color="danger" fill="outline" (click)="stop()">
-            Stop
+            {{ 'stop' | translate }}
           </ion-button>
         </section>
       </ng-container>

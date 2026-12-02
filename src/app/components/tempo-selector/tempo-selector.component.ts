@@ -6,6 +6,8 @@
  * See the LICENSE file for more details.
  */
 
+import { LocalizationService } from '../../i18n/localization.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { IonicModule, PickerController } from '@ionic/angular';
@@ -23,11 +25,11 @@ import { MAXTEMPO, MINTEMPO } from 'src/app/constants';
   selector: 'tempo-selector',
   template: `
   <div class="simulate-input">
-  <div class="title-section-wrapper">Tempo:</div>
-  <div class="tempo" (click)="openPicker()">
-    <h1 class="tempo-display">
+  <div class="title-section-wrapper">{{ 'tempo' | translate }}</div>
+  <div class="tempo" role="button" tabindex="0" (click)="openPicker()" (keydown.enter)="openPicker()" (keydown.space)="$event.preventDefault(); openPicker()">
+    <h1 class="tempo-display" dir="ltr">
         <span class="tempo-mark">&#9833;=</span>
-        <span id="tempo">{{ tempo }} bpm</span>
+        <span id="tempo">{{ i18n.number(tempo) }} bpm</span>
     </h1>
   </div>
   </div>
@@ -139,6 +141,7 @@ import { MAXTEMPO, MINTEMPO } from 'src/app/constants';
   `],
   standalone: true,
   imports: [
+    TranslatePipe,
     IonicModule, CommonModule
   ]
 })
@@ -164,6 +167,7 @@ export class TempoSelectorComponent implements OnInit {
    */
   constructor(
     private _picker: PickerController,
+    readonly i18n: LocalizationService,
   ) { }
 
   /**
@@ -194,7 +198,7 @@ export class TempoSelectorComponent implements OnInit {
     // Map the range values to options for the picker
     options = rangeValues.map(value => ({
       value: value,
-      text: `${value} ${unit}`
+      text: `${this.i18n.number(value)} ${unit}`
     }));
 
     // Find the index of the currently selected value
@@ -212,11 +216,11 @@ export class TempoSelectorComponent implements OnInit {
       ],
       buttons: [
         {
-          text: 'Cancel',
+          text: this.i18n.message('cancel'),
           role: 'cancel', // Cancel button
         },
         {
-          text: 'Confirm',
+          text: this.i18n.message('confirm'),
           role: 'confirm'
         },
       ],

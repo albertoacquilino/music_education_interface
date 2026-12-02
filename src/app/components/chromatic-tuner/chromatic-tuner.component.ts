@@ -6,6 +6,7 @@
  * See the LICENSE file for more details.
  */
 
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import {
     AfterViewInit,
     ChangeDetectorRef,
@@ -47,7 +48,7 @@ const PITCH_CLASS_NAMES = [
     templateUrl: './chromatic-tuner.component.html',
     styleUrls: ['./chromatic-tuner.component.scss'],
     standalone: true,
-    imports: [IonicModule, FontAwesomeModule, CommonModule]
+    imports: [TranslatePipe, IonicModule, FontAwesomeModule, CommonModule]
 })
 export class ChromaticTunerComponent implements AfterViewInit, OnDestroy {
     @ViewChild('tunerSurface') private tunerSurface?: ElementRef<HTMLDivElement>;

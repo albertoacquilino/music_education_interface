@@ -6,6 +6,7 @@
  * See the LICENSE file for more details.
  */
 
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
 import { IonModal, IonicModule } from '@ionic/angular';
@@ -25,9 +26,9 @@ import { noteAssetName } from '../../instruments/note-asset-name';
   template: `
       <div class="simulate-input">
         <div class="title-section-wrapper">{{this.label}}</div>
-        <div [id]="_id" expand="block" class="note-image" (click)="resetDraftNote()">
-          <img id="note-image-id" [src]="getNoteImg(note)">
-        </div>
+        <button type="button" [id]="_id" class="note-image" [attr.aria-label]="label + ' · ' + (noteNames[note] || '')" (click)="resetDraftNote()">
+          <img id="note-image-id" [src]="getNoteImg(note)" [alt]="noteNames[note] || ''">
+        </button>
         <ion-modal [trigger]="_id"
             #noteModal
             [canDismiss]="canDismiss"
@@ -39,11 +40,12 @@ import { noteAssetName } from '../../instruments/note-asset-name';
             <ng-template>
               <div class="modal-shell">
                 <div class="modal-toolbar">
-                  <ion-button fill="clear" size="small" (click)="cancelSelection()">Cancel</ion-button>
-                  <ion-button fill="clear" size="small" (click)="confirmSelection()">Confirm</ion-button>
+                  <ion-button fill="clear" size="small" (click)="cancelSelection()">{{ 'cancel' | translate }}</ion-button>
+                  <ion-button fill="clear" size="small" (click)="confirmSelection()">{{ 'confirm' | translate }}</ion-button>
                 </div>
                 <scroll-image-component
                   [images]="noteImages"
+                  [labels]="noteNames"
                   [index]="draftNote"
                   (indexChange)="draftNote = $event"
                 ></scroll-image-component>
@@ -56,6 +58,7 @@ import { noteAssetName } from '../../instruments/note-asset-name';
 
   
   .note-image {
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center; 
@@ -197,6 +200,7 @@ import { noteAssetName } from '../../instruments/note-asset-name';
   
   standalone: true,
   imports: [
+    TranslatePipe,
     ScrollImageComponent, CommonModule, IonicModule
   ]
 })
@@ -241,6 +245,7 @@ export class NoteSelectorComponent implements OnInit {
    */
   @Output() change: EventEmitter<number> = new EventEmitter<number>();
 
+  noteNames: string[] = [];
   noteImages: string[] = []; // Initialize as an empty array
 
   constructor() { }
@@ -274,6 +279,7 @@ export class NoteSelectorComponent implements OnInit {
       console.warn('Unknown instrument:', this._selectedInstrument);
       return;
     }
+    this.noteNames = notes.map(note => note[0].replace(/([A-G])(\d)([sf])/, '$1$3$2').replace('s', '♯').replace('f', '♭'));
     this.noteImages = notes.map(note => `assets/images/clarinet_notes_images/_${noteAssetName(note[0])}.svg`);
   }
 

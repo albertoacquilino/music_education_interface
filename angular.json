@@ -39,16 +39,6 @@
                 "glob": "**/*.svg",
                 "input": "node_modules/ionicons/dist/ionicons/svg",
                 "output": "./svg"
-              },
-              {
-                "glob": "**/*.wasm",
-                "input": "src/assets",
-                "output": "./"
-              },
-              {
-                "glob": "**/*.js",
-                "input": "src/assets",
-                "output": "./"
               }
             ],
             "styles": ["src/theme/variables.scss", "src/global.scss"],
@@ -60,6 +50,7 @@
           },
           "configurations": {
             "production": {
+              "sourceMap": false,
               "budgets": [
                 {
                   "type": "initial",

@@ -74,10 +74,6 @@ describe('PrepareListenPlayController', () => {
     stopAll: jasmine.Spy;
   };
   let pitchRelease: jasmine.Spy;
-  let persistence: {
-    open: jasmine.Spy;
-    close: jasmine.Spy;
-  };
   let config: PrepareListenPlayConfig;
 
   beforeEach(() => {
@@ -98,10 +94,6 @@ describe('PrepareListenPlayController', () => {
       stopAll: jasmine.createSpy('stopAll')
     };
     pitchRelease = jasmine.createSpy('pitchRelease').and.resolveTo();
-    persistence = {
-      open: jasmine.createSpy('open').and.resolveTo(),
-      close: jasmine.createSpy('close').and.resolveTo()
-    };
     const instruments = new InstrumentRegistryService();
     context = {
       clock,
@@ -121,7 +113,6 @@ describe('PrepareListenPlayController', () => {
         )
       },
       instruments,
-      persistence,
       random: () => 0
     };
     const trumpet = instruments.get('trumpet-bb');
@@ -205,7 +196,6 @@ describe('PrepareListenPlayController', () => {
     expect(lifecycles.filter(value => value === 'completed').length).toBe(1);
     expect(audio.playMetronome).toHaveBeenCalledTimes(144);
     expect(audio.playReference).toHaveBeenCalledTimes(12);
-    expect(persistence.close).toHaveBeenCalledTimes(1);
     expect(clock.cancelCount).toBe(1);
     expect(pitchRelease).toHaveBeenCalledTimes(1);
     expect(audio.stopAll).toHaveBeenCalledTimes(1);
@@ -250,7 +240,6 @@ describe('PrepareListenPlayController', () => {
     expect(result.outcome).toBe('cancelled');
     expect(result.cancelReason).toBe('learner-stop');
     expect(repeated).toBe(result);
-    expect(persistence.close).toHaveBeenCalledTimes(1);
     expect(clock.cancelCount).toBe(1);
     expect(pitchRelease).toHaveBeenCalledTimes(1);
     expect(audio.stopAll).toHaveBeenCalledTimes(1);
@@ -271,7 +260,6 @@ describe('PrepareListenPlayController', () => {
       expect(snapshot.state.phase).toBe('preparing');
       expect(snapshot.state.beatIndex).toBe(0);
     }
-    expect(persistence.open).toHaveBeenCalledTimes(2);
   });
 
   it('issues explicit strong/weak metronome and reference audio commands', async () => {
@@ -375,7 +363,6 @@ describe('PrepareListenPlayController', () => {
     const result = await controller.cancel('learner-stop');
 
     expect(result.collectedMeans).toEqual({ 1: [440.5] });
-    expect(persistence.close).toHaveBeenCalledOnceWith(result);
   });
 
   it('fails invalid instrument/range configuration before acquiring resources', async () => {
@@ -388,6 +375,5 @@ describe('PrepareListenPlayController', () => {
     expect(result.outcome).toBe('failed');
     expect(result.failure?.code).toBe('invalid-config');
     expect(audio.unlockFromUserGesture).not.toHaveBeenCalled();
-    expect(persistence.open).not.toHaveBeenCalled();
   });
 });

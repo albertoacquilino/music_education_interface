@@ -6,6 +6,8 @@
  * See the LICENSE file for more details.
  */
 
+import { LocalizationService, MessageKey } from '../../i18n/localization.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -14,7 +16,6 @@ import {
   OnInit
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
 import { Mute } from '@capgo/capacitor-mute';
 import { AlertController, IonicModule, PickerController } from '@ionic/angular';
@@ -29,9 +30,6 @@ import {
   PrepareListenPlayState
 } from '../../activities/prepare-listen-play/prepare-listen-play.types';
 import { RxjsClockAdapter } from '../../adapters/clock/rxjs-clock.adapter';
-import {
-  FirebaseActivityAdapter
-} from '../../adapters/persistence/firebase-activity.adapter';
 import { ScoreNotationAdapter } from '../../adapters/notation/score-notation.adapter';
 import { ChromaticTunerComponent } from '../../components/chromatic-tuner/chromatic-tuner.component';
 import { NoteSelectorComponent } from '../../components/note-selector/note-selector.component';
@@ -77,6 +75,7 @@ import { initialDarkMode } from '../../services/dark-mode-preference';
   styleUrls: ['home.page.scss'],
   standalone: true,
   imports: [
+    TranslatePipe,
     IonicModule,
     ScoreViewComponent,
     CommonModule,
@@ -110,28 +109,31 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   currentNote = INITIAL_NOTE;
   score: Score = scoreFromNote('G4', 'trumpet');
   currentAction = '';
-  startError = '';
+  private startErrorKey: MessageKey | null = null;
+  get startError(): string {
+    return this.startErrorKey ? this.i18n.message(this.startErrorKey) : '';
+  }
   currentBeat = -1;
   clarinetPosition = 'assets/images/clarinet_positions/A3.svg';
   oboePosition = 'assets/images/oboe_positions/A4.svg';
   flutePosition = 'assets/images/flute_positions/A4.svg';
-  fluteAlt = 'Flute fingering for A4';
+  private fluteNote = 'A4';
+  get fluteAlt(): string {
+    return this.i18n.message('fluteNote', { note: this.fluteNote });
+  }
   trumpetBtns: number[] = [];
   refFrequencyValue$ = 440;
   showIOSWebAudioHint = false;
   pitchCents = 0;
   pitchAccuracyClass: 'in-tune' | 'close' | 'far' | 'waiting' = 'waiting';
-  pitchFeedbackLabel = 'Waiting';
+  private pitchFeedbackKey: MessageKey = 'waiting';
+  get pitchFeedbackLabel(): string {
+    return this.i18n.message(this.pitchFeedbackKey);
+  }
   pitchBarPosition = 50;
   tunerPitchHz = 0;
   collectedMeansObject: { [key: string]: number[] } = {};
 
-  private readonly instrumentDisplayNames: Record<LegacyInstrumentId, string> = {
-    trumpet: 'Trumpet',
-    clarinet: 'Clarinet',
-    oboe: 'Oboe',
-    flute: 'Flute'
-  };
 
   constructor(
     private readonly soundsService: SoundsService,
@@ -141,13 +143,12 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     private readonly refFrequencyService: RefFreqService,
     private readonly tabsService: TabsService,
     private readonly pitchService: PitchService,
-    private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
     private readonly activitySession: ActivitySessionService,
     private readonly clock: RxjsClockAdapter,
     private readonly instruments: InstrumentRegistryService,
     private readonly notation: ScoreNotationAdapter,
-    private readonly persistence: FirebaseActivityAdapter
+    readonly i18n: LocalizationService
   ) {
     this.tempo$ = this.tempoSettings.tempo$.asObservable();
     this.soundsLoading$ = this.soundsService.loading$;
@@ -195,12 +196,12 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.startError = '';
+    this.startErrorKey = null;
     const instrument = this.instruments.fromLegacyId(this.selectedInstrument);
     const lowNote = instrument.notes[this.lowNote];
     const highNote = instrument.notes[this.highNote];
     if (!lowNote || !highNote) {
-      this.startError = 'Select a valid note range and try Start again.';
+      this.startErrorKey = 'validRange';
       return;
     }
 
@@ -251,7 +252,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       pitch: this.pitchService,
       notation: this.notation,
       instruments: this.instruments,
-      persistence: this.persistence,
       random: Math.random
     };
   }
@@ -282,7 +282,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private showExerciseError(): void {
-    this.startError = 'The exercise could not continue. Check microphone permission and sound, then try Start again.';
+    this.startErrorKey = 'exerciseError';
     this.tabsService.setDisabled(false);
     this.cdr.markForCheck();
   }
@@ -306,11 +306,11 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
         ? state.chromaticPitchHz ?? 0
         : 0;
     } else if (state.phase === 'listening') {
-      this.setPitchFeedbackWaiting('Listen');
+      this.setPitchFeedbackWaiting('listen');
     } else if (state.phase === 'preparing' || !state.pitchFeedback) {
-      this.setPitchFeedbackWaiting('Waiting');
+      this.setPitchFeedbackWaiting('waiting');
     } else if (state.pitchFeedback.kind === 'unvoiced') {
-      this.setPitchFeedbackWaiting('Waiting');
+      this.setPitchFeedbackWaiting('waiting');
     } else {
       this.renderPitchFeedback(
         state.pitchFeedback.cents,
@@ -336,8 +336,8 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       this.oboePosition = target.fingering.assetPath;
     } else if (target.instrumentId === 'flute-c') {
       this.flutePosition = target.fingering.assetPath;
-      this.fluteAlt = 'Flute fingering for ' + target.displayToken.replace(/([A-G])(\d)([sf])/, (_match, note, octave, accidental) =>
-        note + (accidental === 's' ? ' sharp ' : ' flat ') + octave);
+      this.fluteNote = target.displayToken.replace(/([A-G])(\d)([sf])/, (_match, note, octave, accidental) =>
+        note + (accidental === 's' ? '♯' : '♭') + octave);
     }
   }
 
@@ -349,11 +349,11 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     const clampedCents = Math.max(-50, Math.min(50, cents));
     this.pitchBarPosition = 50 + clampedCents;
     this.pitchAccuracyClass = band;
-    this.pitchFeedbackLabel = band === 'in-tune'
-      ? 'In Tune'
+    this.pitchFeedbackKey = band === 'in-tune'
+      ? 'inTune'
       : cents > 0
-        ? band === 'close' ? 'Sharp' : 'Too Sharp'
-        : band === 'close' ? 'Flat' : 'Too Flat';
+        ? band === 'close' ? 'sharp' : 'farSharp'
+        : band === 'close' ? 'flat' : 'farFlat';
   }
 
   private resetExerciseView(): void {
@@ -364,20 +364,20 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     this.resetInstrumentVisual();
   }
 
-  private setPitchFeedbackWaiting(label: string): void {
+  private setPitchFeedbackWaiting(label: MessageKey): void {
     this.pitchCents = 0;
     this.pitchAccuracyClass = 'waiting';
-    this.pitchFeedbackLabel = label;
+    this.pitchFeedbackKey = label;
     this.pitchBarPosition = 50;
   }
 
   private resetPitchFeedback(): void {
-    this.setPitchFeedbackWaiting('Waiting');
+    this.setPitchFeedbackWaiting('waiting');
   }
 
   private resetInstrumentVisual(): void {
     this.flutePosition = 'assets/images/flute_positions/A4.svg';
-    this.fluteAlt = 'Flute fingering for A4';
+    this.fluteNote = 'A4';
     this.trumpetBtns = [];
     this.clarinetPosition = 'assets/images/clarinet_positions/A3.svg';
     this.oboePosition = 'assets/images/oboe_positions/A4.svg';
@@ -588,9 +588,9 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       }
       this.muteAlert = true;
       const alert = await this.alertController.create({
-        header: 'Sound Check',
-        message: 'Make sure your sound is on to hear the instrument sounds.',
-        buttons: ['OK']
+        header: this.i18n.message('soundCheck'),
+        message: this.i18n.message('turnOnSound'),
+        buttons: [this.i18n.message('ok')]
       });
       await alert.present();
     } catch {
@@ -614,8 +614,8 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
 
   get selectedInstrumentDisplayName(): string {
     return this.isTunerExercise()
-      ? 'Tuner'
-      : this.instrumentDisplayNames[this.selectedInstrument];
+      ? this.i18n.message('tuner')
+      : this.i18n.instrumentName(this.selectedInstrument);
   }
 
   get exerciseNoteKey(): LegacyInstrumentId {
@@ -644,7 +644,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     const unit = type === 'frequency' ? 'Hz' : 'bpm';
     const options = rangeValues.map(value => ({
       value,
-      text: `${value} ${unit}`
+      text: `${this.i18n.number(value)} ${unit}`
     }));
 
     const picker = await this.picker.create({
@@ -655,9 +655,9 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
         selectedIndex: options.findIndex(option => option.value === selectedValue)
       }],
       buttons: [
-        { text: 'Cancel', role: 'cancel' },
+        { text: this.i18n.message('cancel'), role: 'cancel' },
         {
-          text: 'Confirm',
+          text: this.i18n.message('confirm'),
           handler: value => {
             if (type === 'frequency') {
               this.refFrequencyValue$ = value[type].value;
@@ -679,10 +679,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
 
   async canDismiss(_data?: any, role?: string): Promise<boolean> {
     return role !== 'gesture';
-  }
-
-  goToProfile(): void {
-    void this.router.navigate(['/profile']);
   }
 
   changeLanguage(event: CustomEvent): void {

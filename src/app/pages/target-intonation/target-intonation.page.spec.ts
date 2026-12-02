@@ -1,3 +1,4 @@
+import { LocalizationService } from '../../i18n/localization.service';
 import { ChangeDetectorRef } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import {
@@ -96,11 +97,8 @@ describe('TargetIntonationPage activity composition', () => {
       } as any,
       instruments,
       new ScoreNotationAdapter(),
-      {
-        open: jasmine.createSpy('open'),
-        close: jasmine.createSpy('close')
-      } as any,
-      cdr
+      cdr,
+      new LocalizationService(document.implementation.createHTMLDocument())
     );
     page.ngOnInit();
     destroyed = false;
@@ -257,11 +255,8 @@ describe('TargetIntonationPage activity composition', () => {
       } as any,
       instruments,
       new ScoreNotationAdapter(),
-      {
-        open: jasmine.createSpy('open'),
-        close: jasmine.createSpy('close')
-      } as any,
-      cdr
+      cdr,
+      new LocalizationService(document.implementation.createHTMLDocument())
     );
   }
 });

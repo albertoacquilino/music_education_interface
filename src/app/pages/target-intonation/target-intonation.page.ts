@@ -1,3 +1,5 @@
+import { LocalizationService } from '../../i18n/localization.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
@@ -21,9 +23,6 @@ import {
 } from '../../activities/target-intonation/target-intonation.types';
 import { RxjsClockAdapter } from '../../adapters/clock/rxjs-clock.adapter';
 import { ScoreNotationAdapter } from '../../adapters/notation/score-notation.adapter';
-import {
-  FirebaseActivityAdapter
-} from '../../adapters/persistence/firebase-activity.adapter';
 import {
   ChromaticTunerComponent
 } from '../../components/chromatic-tuner/chromatic-tuner.component';
@@ -53,6 +52,7 @@ import { TabsService } from '../../services/tabs.service';
   styleUrls: ['./target-intonation.page.scss'],
   standalone: true,
   imports: [
+    TranslatePipe,
     CommonModule,
     FormsModule,
     IonicModule,
@@ -80,7 +80,18 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
   feedback: IntonationFeedback | null = null;
   detectedPitchHz = 0;
   terminalResult: TargetIntonationResult | null = null;
-  terminalMessage = '';
+  get terminalMessage(): string {
+    switch (this.terminalResult?.outcome) {
+      case 'completed':
+        return this.i18n.message('completedTargets', { count: this.terminalResult.completedTargets });
+      case 'cancelled':
+        return this.i18n.message('activityStopped');
+      case 'failed':
+        return this.i18n.message('activityFailed');
+      default:
+        return '';
+    }
+  }
 
   constructor(
     private readonly sounds: SoundsService,
@@ -91,8 +102,8 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
     private readonly clock: RxjsClockAdapter,
     private readonly instruments: InstrumentRegistryService,
     private readonly notation: ScoreNotationAdapter,
-    private readonly persistence: FirebaseActivityAdapter,
-    private readonly cdr: ChangeDetectorRef
+    private readonly cdr: ChangeDetectorRef,
+    readonly i18n: LocalizationService
   ) {}
 
   ngOnInit(): void {
@@ -133,7 +144,6 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
 
     this.navigationCancellationRequested = false;
     this.terminalResult = null;
-    this.terminalMessage = '';
     localStorage.setItem(
       'targetIntonationPlayReference',
       JSON.stringify(this.playReferenceTone)
@@ -190,33 +200,33 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
   feedbackLabel(): string {
     switch (this.feedback?.band) {
       case 'invalid-estimate':
-        return 'Invalid pitch estimate';
+        return this.i18n.message('invalidPitch');
       case 'out-of-detector-range':
-        return 'Outside detector range';
+        return this.i18n.message('outsidePitchRange');
       case 'wrong-note':
-        return 'Wrong note — match the written target';
+        return this.i18n.message('wrongNote');
       case 'far-flat':
-        return 'Far flat';
+        return this.i18n.message('farFlat');
       case 'flat':
-        return 'Flat';
+        return this.i18n.message('flat');
       case 'within-tolerance':
-        return 'Within tolerance — hold steady';
+        return this.i18n.message('withinTolerance');
       case 'sharp':
-        return 'Sharp';
+        return this.i18n.message('sharp');
       case 'far-sharp':
-        return 'Far sharp';
+        return this.i18n.message('farSharp');
       case 'unstable':
-        return 'Pitch unstable — steady the sound';
+        return this.i18n.message('unstablePitch');
       case 'no-signal':
       default:
-        return 'No signal';
+        return this.i18n.message('noSignal');
     }
   }
 
   detectedPitchLabel(): string {
     return this.detectedPitchHz > 0
-      ? `${this.detectedPitchHz.toFixed(1)} Hz`
-      : 'No signal';
+      ? `${this.i18n.number(this.detectedPitchHz, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Hz`
+      : this.i18n.message('noSignal');
   }
 
   centsLabel(): string {
@@ -224,7 +234,10 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
     if (cents === undefined) {
       return '—';
     }
-    return `${cents >= 0 ? '+' : ''}${cents.toFixed(1)} cents`;
+    const value = this.i18n.number(cents, {
+      minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always'
+    });
+    return this.i18n.message('cents', { value });
   }
 
   targetLabel(): string {
@@ -240,10 +253,10 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
       return '';
     }
     return this.state.result.outcome === 'stable-hold'
-      ? 'Target held successfully'
+      ? this.i18n.message('heldTarget')
       : this.state.result.outcome === 'timeout'
-        ? 'Attempt timed out'
-        : 'Target skipped';
+        ? this.i18n.message('attemptTimeout')
+        : this.i18n.message('skippedTarget');
   }
 
   get stabilityProgress(): number {
@@ -251,7 +264,7 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
   }
 
   get selectedInstrumentName(): string {
-    return this.instruments.fromLegacyId(this.selectedInstrument).displayName;
+    return this.i18n.instrumentName(this.selectedInstrument);
   }
 
   private createActivityContext(): ActivityContext {
@@ -261,7 +274,6 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
       pitch: this.pitch,
       notation: this.notation,
       instruments: this.instruments,
-      persistence: this.persistence,
       random: Math.random
     };
   }
@@ -292,11 +304,6 @@ export class TargetIntonationPage implements OnInit, OnDestroy {
       || snapshot.lifecycle === 'failed'
     ) {
       this.terminalResult = snapshot.result;
-      this.terminalMessage = snapshot.lifecycle === 'completed'
-        ? `Completed ${snapshot.result.completedTargets} targets`
-        : snapshot.lifecycle === 'cancelled'
-          ? 'Activity stopped'
-          : `Activity failed: ${snapshot.result.failure?.message ?? 'unknown error'}`;
       this.tabs.setDisabled(false);
     }
     this.cdr.markForCheck();

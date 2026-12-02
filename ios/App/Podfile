@@ -14,7 +14,6 @@ def capacitor_pods
   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorCommunityKeepAwake', :path => '../../node_modules/@capacitor-community/keep-awake'
   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
-  pod 'CapacitorDevice', :path => '../../node_modules/@capacitor/device'
   pod 'CapacitorHaptics', :path => '../../node_modules/@capacitor/haptics'
   pod 'CapacitorKeyboard', :path => '../../node_modules/@capacitor/keyboard'
   pod 'CapacitorStatusBar', :path => '../../node_modules/@capacitor/status-bar'
@@ -29,6 +28,7 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  repository_root = File.expand_path('../..', __dir__)
   installer.pods_project.targets.each do |target|
     # Capacitor's helper enforces only iOS 13; align every generated pod target
     # with this application's minimum without lowering any higher requirement.
@@ -36,6 +36,16 @@ post_install do |installer|
       deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
       if deployment_target.nil? || Gem::Version.new(deployment_target) < Gem::Version.new(minimum_ios_version)
         config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = minimum_ios_version
+      end
+      if config.name == 'Release' && target.respond_to?(:product_type) && target.product_type == 'com.apple.product-type.framework'
+        settings = config.build_settings
+        settings['OTHER_SWIFT_FLAGS'] = Array(settings.fetch('OTHER_SWIFT_FLAGS', '$(inherited)')) +
+          ['-file-prefix-map', %Q["#{repository_root}=."]]
+        settings['OTHER_CFLAGS'] = Array(settings.fetch('OTHER_CFLAGS', '$(inherited)')) +
+          [%Q["-ffile-prefix-map=#{repository_root}=."]]
+        settings['COPY_PHASE_STRIP'] = 'YES'
+        settings['DEPLOYMENT_POSTPROCESSING'] = 'YES'
+        settings['STRIP_STYLE'] = 'non-global'
       end
     end
     if target.respond_to?(:product_type) and target.product_type == "com.apple.product-type.bundle"

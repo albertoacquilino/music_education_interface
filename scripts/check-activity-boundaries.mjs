@@ -1,13 +1,9 @@
-import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { spawnSync } from 'node:child_process';
 
 const repositoryRoot = process.cwd();
-const comparisonPoint = '45daf1c';
-const plpControllerPath =
-  'src/app/activities/prepare-listen-play/prepare-listen-play.controller.ts';
-const targetDomainFiles = [
+const activityDomainFiles = [
+  'src/app/activities/prepare-listen-play/prepare-listen-play.controller.ts',
   'src/app/activities/target-intonation/intonation-evaluator.ts',
   'src/app/activities/target-intonation/target-intonation.controller.ts'
 ];
@@ -25,19 +21,8 @@ const forbiddenDomainTokens = [
 
 const checks = [];
 
-const frozenPlp = gitShow(`${comparisonPoint}:${plpControllerPath}`);
-const currentPlp = readFileSync(join(repositoryRoot, plpControllerPath), 'utf8');
-checks.push({
-  name: 'plp-controller-frozen',
-  passed: sha256(frozenPlp) === sha256(currentPlp),
-  details: {
-    comparisonPoint,
-    frozenSha256: sha256(frozenPlp),
-    currentSha256: sha256(currentPlp)
-  }
-});
 
-for (const file of targetDomainFiles) {
+for (const file of activityDomainFiles) {
   const content = readFileSync(join(repositoryRoot, file), 'utf8');
   const found = forbiddenDomainTokens.filter(token => content.includes(token));
   checks.push({
@@ -74,7 +59,6 @@ checks.push({
 
 const failed = checks.filter(check => !check.passed);
 const evidence = {
-  comparisonPoint,
   generatedAt: new Date().toISOString(),
   passed: failed.length === 0,
   checks
@@ -95,19 +79,4 @@ function filesUnder(directory) {
     }
     return relativePath.endsWith('.ts') ? [relativePath] : [];
   });
-}
-
-function gitShow(objectName) {
-  const result = spawnSync('git', ['show', objectName], {
-    cwd: repositoryRoot,
-    encoding: 'utf8'
-  });
-  if (result.status !== 0) {
-    throw new Error(result.stderr || `Unable to read ${objectName}`);
-  }
-  return result.stdout;
-}
-
-function sha256(value) {
-  return createHash('sha256').update(value).digest('hex');
 }

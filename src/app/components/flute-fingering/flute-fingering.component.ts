@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
@@ -6,34 +7,34 @@ import { FLUTE_CANVAS, FLUTE_VIEWPORTS } from './flute-viewport';
 @Component({
   selector: 'flute-fingering',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [TranslatePipe, CommonModule, IonicModule],
   template: `
-    <button type="button" class="diagram" (click)="open()" [attr.aria-label]="'Enlarge ' + alt">
-      <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="alt">
+    <button type="button" class="diagram" (click)="open()" [attr.aria-label]="'enlarge' | translate:{ diagram: alt || ('fluteFingering' | translate) }">
+      <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="alt || ('fluteFingering' | translate)">
         <image [attr.href]="src" [attr.x]="viewport.x" [attr.y]="viewport.y"
           [attr.width]="viewport.width" [attr.height]="viewport.height"></image>
       </svg>
-      <span>Tap to enlarge</span>
+      <span>{{ 'tapToEnlarge' | translate }}</span>
     </button>
     <ion-modal [isOpen]="enlarged" (didDismiss)="enlarged = false">
       <ng-template>
         <ion-header>
           <ion-toolbar>
-            <ion-title>Flute fingering</ion-title>
+            <ion-title>{{ 'fluteFingering' | translate }}</ion-title>
             <ion-buttons slot="end">
-              <ion-button (click)="enlarged = false" aria-label="Close enlarged flute fingering">Close</ion-button>
+              <ion-button (click)="enlarged = false" [attr.aria-label]="'close' | translate">{{ 'close' | translate }}</ion-button>
             </ion-buttons>
           </ion-toolbar>
           <ion-toolbar>
             <ion-buttons>
-              <ion-button (click)="setZoom(zoom - 0.5)" [disabled]="zoom <= 1" aria-label="Zoom out">−</ion-button>
-              <ion-button (click)="setZoom(1)" aria-label="Reset zoom">{{ zoom * 100 }}%</ion-button>
-              <ion-button (click)="setZoom(zoom + 0.5)" [disabled]="zoom >= 4" aria-label="Zoom in">+</ion-button>
+              <ion-button (click)="setZoom(zoom - 0.5)" [disabled]="zoom <= 1" [attr.aria-label]="'zoomOut' | translate">−</ion-button>
+              <ion-button (click)="setZoom(1)" [attr.aria-label]="'resetZoom' | translate">{{ zoom * 100 }}%</ion-button>
+              <ion-button (click)="setZoom(zoom + 0.5)" [disabled]="zoom >= 4" [attr.aria-label]="'zoomIn' | translate">+</ion-button>
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
         <ion-content>
-          <div class="pan" tabindex="0" role="region" aria-label="Enlarged fingering; scroll to pan">
+          <div class="pan" tabindex="0" role="region" [attr.aria-label]="'panFingering' | translate">
             <img [src]="enlargedSrc" [alt]="enlargedAlt" [style.width.%]="zoom * 100">
           </div>
         </ion-content>
@@ -58,7 +59,7 @@ export class FluteFingeringComponent {
   get viewport() {
     return FLUTE_VIEWPORTS[this.src.split('/').pop() ?? ''] ?? FLUTE_VIEWPORTS['A4.svg'];
   }
-  @Input() alt = 'Flute fingering';
+  @Input() alt = '';
   enlarged = false;
   enlargedSrc = '';
   enlargedAlt = '';

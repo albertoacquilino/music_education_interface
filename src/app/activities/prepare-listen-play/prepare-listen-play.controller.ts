@@ -54,7 +54,6 @@ export class PrepareListenPlayController implements LearningActivityController<
   private chromaticBuffer: number[] = [];
   private currentCycleMeans: number[] = [];
   private collectedMeans: { [cycle: string]: number[] } = {};
-  private persistenceOpened = false;
   private terminalStarted = false;
   private sessionSequence = 0;
   private settledPromise = new Promise<PrepareListenPlayResult>(() => {
@@ -98,17 +97,6 @@ export class PrepareListenPlayController implements LearningActivityController<
         );
       }
 
-      await context.persistence.open({
-        schemaVersion: 2,
-        sessionId: this.sessionId,
-        activityId: this.activityId,
-        activityVersion: this.activityVersion,
-        instrumentId: config.instrumentId,
-        config,
-        startedAtMs: this.startedAtMs
-      });
-      this.persistenceOpened = true;
-
       const periodMs = 60000 / config.tempoBpm;
       this.timer = context.clock.every(
         periodMs,
@@ -133,7 +121,6 @@ export class PrepareListenPlayController implements LearningActivityController<
     this.finishChromaticCycle();
     const result = this.buildResult('cancelled', { cancelReason: reason });
     await this.releaseResources();
-    await this.closePersistence(result);
     this.snapshot$.next({
       lifecycle: 'cancelled',
       sessionId: this.sessionId,
@@ -166,7 +153,6 @@ export class PrepareListenPlayController implements LearningActivityController<
     this.chromaticBuffer = [];
     this.currentCycleMeans = [];
     this.collectedMeans = {};
-    this.persistenceOpened = false;
     this.terminalStarted = false;
     this.settledPromise = new Promise(resolve => {
       this.settle = resolve;
@@ -441,7 +427,6 @@ export class PrepareListenPlayController implements LearningActivityController<
     this.terminalStarted = true;
     const result = this.buildResult('completed');
     await this.releaseResources();
-    await this.closePersistence(result);
     this.snapshot$.next({
       lifecycle: 'completed',
       sessionId: this.sessionId,
@@ -457,7 +442,6 @@ export class PrepareListenPlayController implements LearningActivityController<
     this.terminalStarted = true;
     const result = this.buildResult('failed', { failure });
     await this.releaseResources();
-    await this.closePersistence(result);
     this.snapshot$.next({
       lifecycle: 'failed',
       sessionId: this.sessionId,
@@ -494,14 +478,6 @@ export class PrepareListenPlayController implements LearningActivityController<
     await this.pitchSession?.release();
     this.pitchSession = null;
     this.context?.audio.stopAll();
-  }
-
-  private async closePersistence(result: PrepareListenPlayResult): Promise<void> {
-    if (!this.persistenceOpened || !this.context) {
-      return;
-    }
-    this.persistenceOpened = false;
-    await this.context.persistence.close(result);
   }
 
   private isActive(): boolean {

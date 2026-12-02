@@ -1,3 +1,4 @@
+import { LocalizationService } from '../../i18n/localization.service';
 import { NoteSelectorComponent } from '../../components/note-selector/note-selector.component';
 import { TempoSelectorComponent } from '../../components/tempo-selector/tempo-selector.component';
 import { PickerController } from '@ionic/angular';
@@ -93,7 +94,6 @@ describe('HomePage activity host', () => {
       refFrequency as any,
       tabs,
       pitch,
-      jasmine.createSpyObj('Router', ['navigate']),
       cdr,
       session,
       {
@@ -102,10 +102,7 @@ describe('HomePage activity host', () => {
       } as any,
       instruments,
       new ScoreNotationAdapter(),
-      {
-        open: jasmine.createSpy('open'),
-        close: jasmine.createSpy('close')
-      } as any
+      new LocalizationService(document.implementation.createHTMLDocument())
     );
     page.ngOnInit();
   });
@@ -143,7 +140,10 @@ describe('HomePage activity host', () => {
         onWillDismiss: () => new Promise(resolve => { dismiss = resolve; }),
         getColumn: async () => ({ selectedIndex: 0, options: [{ value: 120 }] })
       };
-      const tempo = new TempoSelectorComponent({ create: async () => picker } as unknown as PickerController);
+      const tempo = new TempoSelectorComponent(
+        { create: async () => picker } as unknown as PickerController,
+        new LocalizationService(document.implementation.createHTMLDocument())
+      );
       tempo.tempo = 80;
       tempo.change.subscribe(value => page.changeTempo(value));
       await tempo.openPicker();
@@ -266,7 +266,7 @@ describe('HomePage activity host', () => {
     expect(page.pitchFeedbackLabel).toBe('In Tune');
   });
 
-  it('handles one terminal result as view cleanup without closing persistence itself', () => {
+  it('handles one terminal result as view cleanup', () => {
     const controller = (page as any).controller as PrepareListenPlayController;
     const result: PrepareListenPlayResult = {
       activityId: 'prepare-listen-play',
@@ -290,7 +290,6 @@ describe('HomePage activity host', () => {
     expect(page.collectedMeansObject).toEqual({ 1: [440] });
     expect(tabs.setDisabled).toHaveBeenCalledOnceWith(false);
     expect(page.currentAction).toBe('');
-    expect((page as any).persistence.close).not.toHaveBeenCalled();
   });
 
   it('delegates learner stop and navigation cancellation to the session boundary', async () => {
