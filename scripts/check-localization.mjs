@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 const locales = ['en', 'it', 'fr', 'es', 'de', 'pt-BR', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'ru', 'ar'];
-const literals = new Set(['Music Education Interface', 'C, D, E', 'Do, Re, Mi', 'Hz', 'bpm', 'A4', 'albertoacquilino@gmail.com']);
+const literals = new Set(['Music Education Interface', 'C, D, E', 'Do, Re, Mi', 'Hz', 'bpm', 'A4', 'p mf f', 'albertoacquilino@gmail.com']);
 const textAttributes = new Set(['alt', 'aria-label', 'title', 'placeholder', 'label', 'okText', 'cancelText']);
 const errors = [];
 let catalogCount = 0;

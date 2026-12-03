@@ -10,7 +10,7 @@
   <ion-content [fullscreen]="true" [scrollY]="false">
     <div id="container" class="app-viewport">
       <p *ngIf="startError" role="alert">{{ startError }}</p>
-      <div class="wrapper" id="wrapper" [class.is-playing]="isPlaying()" [class.is-idle]="!isPlaying()" [class.is-flute]="selectedInstrument === 'flute'">
+      <div class="wrapper" id="wrapper" [class.is-playing]="isPlaying()" [class.is-idle]="!isPlaying()" [class.is-flute]="!isTunerExercise() && selectedInstrument === 'flute'">
 
         <!-- IDLE STATE: setup screen (unchanged) -->
         <ng-container *ngIf="!isPlaying()">
@@ -19,6 +19,7 @@
               [class.is-vertical-instrument]="!isTunerExercise() && (selectedInstrument === 'clarinet' || selectedInstrument === 'oboe')">
               <ng-container *ngIf="isTunerExercise(); else idleInstrumentDiagram">
                 <chromatic-tuner
+                  [noteNames]="language"
                   [refFrequencyValue$]="refFrequencyValue$"
                   [pitchHz]="tunerPitchHz"
                 ></chromatic-tuner>
@@ -58,10 +59,11 @@
           <div class="stage-practice-group surface-panel" [attr.aria-label]="'practice' | translate">
             <div class="stage-instrument surface-panel"
               [class.is-vertical-instrument]="!isTunerExercise() && (selectedInstrument === 'clarinet' || selectedInstrument === 'oboe')"
-              [attr.aria-label]="'instrument' | translate">
+              [attr.aria-label]="(isTunerExercise() ? 'tuner' : 'instrument') | translate">
               <ng-container *ngIf="isTunerExercise(); else playingInstrumentDiagram">
                 <div class="chromatic-tuner visual-panel">
                   <chromatic-tuner
+                    [noteNames]="language"
                     [refFrequencyValue$]="refFrequencyValue$"
                     [pitchHz]="tunerPitchHz"
                   ></chromatic-tuner>
@@ -88,13 +90,6 @@
             </div>
 
             <section class="stage-notation surface-panel" [attr.aria-label]="'score' | translate">
-              <div class="pitch-feedback" *ngIf="!isTunerExercise() && isPlaying()" [ngClass]="pitchAccuracyClass">
-                <div class="pitch-feedback-label">{{ pitchFeedbackLabel }}</div>
-                <div class="pitch-bar" dir="ltr" aria-hidden="true">
-                  <div class="pitch-marker" [style.left.%]="pitchBarPosition"></div>
-                </div>
-              </div>
-
               <div class="score" dir="ltr">
                 <score-view id="score-image" [score]="score" [language]="language"></score-view>
               </div>

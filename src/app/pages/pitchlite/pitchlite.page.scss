@@ -6,109 +6,19 @@
  * See the LICENSE file for more details.
  */
 
-:host {
-  display: block;
-  height: 100%;
-  min-height: 0;
-}
-
-.tuner-page {
-  height: 100%;
-  min-height: 0;
-}
-
 ion-content {
   --background: transparent;
 }
 
-.tuner-viewport {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: stretch;
-  padding-bottom: var(--app-pad);
-  gap: var(--app-gap);
+:host .tuner-viewport {
+  display: grid;
+  place-items: center;
 }
 
 .tuner-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
   box-sizing: border-box;
-  padding:
-    var(--app-pad)
-    max(var(--app-pad), env(safe-area-inset-right))
-    max(var(--app-pad), env(safe-area-inset-bottom))
-    max(var(--app-pad), env(safe-area-inset-left));
-}
-
-.tuner-card chromatic-tuner {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-:host-context(body.dark-theme) ion-content {
-  --background: transparent;
-  --color: #ffffff;
-}
-
-.chromatic-tuner ::ng-deep .tuner,
-.tuner-card ::ng-deep .tuner {
-  transform: scale(1.35);
-  transform-origin: center center;
-  max-width: 100%;
-  max-height: 100%;
-  height: auto;
-  margin: 0;
-  position: relative;
-}
-
-.chromatic-tuner ::ng-deep .numeric-values,
-.tuner-card ::ng-deep .numeric-values {
-  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
-  font-weight: bold;
-  text-align: center;
-  margin-top: clamp(1.5rem, 4vh, 4rem);
-  height: auto;
-  line-height: 1.2;
-}
-
-@media (max-width: 480px) {
-  .tuner-card ::ng-deep .tuner {
-    transform: scale(1.15);
-  }
-
-  .tuner-card ::ng-deep .numeric-values {
-    margin-top: clamp(1rem, 3vh, 2.5rem);
-  }
-}
-
-@media (max-width: 932px) and (orientation: landscape) {
-  .tuner-card {
-    justify-content: center;
-    align-items: center;
-    padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
-  }
-
-  .tuner-card ::ng-deep .tuner {
-    transform: scale(1.05);
-    margin-top: 0;
-  }
-}
-
-@media screen and (min-width: 768px) {
-  .tuner-viewport {
-    padding-bottom: clamp(12px, 2vh, 20px);
-  }
-
-  .tuner-card ::ng-deep .tuner {
-    transform: scale(1.5);
-  }
+  display: grid;
+  justify-items: center;
+  width: min(100%, 36rem);
+  padding: var(--app-pad);
 }

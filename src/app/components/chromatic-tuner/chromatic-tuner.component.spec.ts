@@ -35,19 +35,31 @@ describe('ChromaticTunerComponent presentation boundary', () => {
     expect(component.currentCents).toBeCloseTo(0, 8);
   });
 
-  it('clamps the pointer and treats exact tuning as in tune', () => {
+  it('clamps the pointer and uses a wider smile tolerance on both sides', () => {
     component.detectedPitch = 440;
     component.rotatePointer(-100);
     expect(component.pointerTransform).toBe('rotate(-90deg)');
     component.rotatePointer(100);
     expect(component.pointerTransform).toBe('rotate(90deg)');
 
-    component.showEmoji(0);
-    expect(component.currentEmoji).toBe('happy');
-    component.showEmoji(11);
-    expect(component.currentEmoji).toBe('confused');
+    for (const cents of [-15, -11, 0, 11, 15]) {
+      component.showEmoji(cents);
+      expect(component.currentEmoji).withContext(`${cents} cents`).toBe('happy');
+    }
+    for (const cents of [-16, 16]) {
+      component.showEmoji(cents);
+      expect(component.currentEmoji).withContext(`${cents} cents`).toBe('confused');
+    }
     component.showEmoji(31);
     expect(component.currentEmoji).toBe('notHappy');
+  });
+
+  it('shows the detected note using the selected note names and musical accidentals', () => {
+    component.pitchHz = 466.16;
+
+    expect(component.displayedNote).toBe('A♯/B♭4');
+    component.noteNames = 'it';
+    expect(component.displayedNote).toBe('La♯/Si♭4');
   });
 
   it('represents silence as a blank finite presentation', () => {

@@ -24,6 +24,12 @@
   transition: transform 0.3s ease;
 }
 
+.tuner-note {
+  fill: currentColor;
+  font-size: 28px;
+  font-weight: 700;
+}
+
 .tuner-img {
   display: block;
   width: min(100%, 347px);

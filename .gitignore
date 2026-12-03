@@ -73,3 +73,8 @@ Thumbs.db
 
 # Generated API documentation
 /documentation/
+
+# Local LaTeX build artifacts for the publication.
+publication/**/*.aux
+publication/**/*.fdb_latexmk
+publication/**/*.fls
