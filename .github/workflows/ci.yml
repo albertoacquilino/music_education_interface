@@ -35,13 +35,6 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Upload www (for Firebase deploy on main)
-        uses: actions/upload-artifact@v4
-        with:
-          name: www
-          path: www
-          retention-days: 7
-
       - name: Unit tests (headless)
         run: npm run test:ci
 
