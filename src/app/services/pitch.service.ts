@@ -64,10 +64,10 @@ export function scaleArrayToMinusOneToOne(array: Float32Array): Float32Array {
  * Service for pitch detection using Web Audio API and WebAssembly.
  */
 export class PitchService implements PitchInputPort {
-    private isStopped = false;
-    private accumNode!: AudioWorkletNode;
-    private analyser!: AnalyserNode;
-    private sourceNode!: MediaStreamAudioSourceNode;
+    private accumNode: AudioWorkletNode | null = null;
+    private analyser: AnalyserNode | null = null;
+    private gainNode: GainNode | null = null;
+    private sourceNode: MediaStreamAudioSourceNode | null = null;
     private wasmModule: any;
     private ptr: any;
     private ptrPitches: any;
@@ -153,18 +153,17 @@ export class PitchService implements PitchInputPort {
     }
 
     private async initializeConnection() {
-        this.isStopped = false;
         this.nAccumulated = 0;
         const audioContext = await this.ensureAudioContext();
-
-        console.log("Sample rate:", audioContext.sampleRate);
 
         this.stream = this.primedStream?.active
             ? this.primedStream
             : await navigator.mediaDevices.getUserMedia({ audio: true });
         this.primedStream = null;
 
-        this.wasmModule = await pitchlite();
+        this.wasmModule = await pitchlite({
+            locateFile: (filename: string) => new URL(`assets/${filename}`, document.baseURI).href
+        });
 
         this.n_pitches = this.wasmModule._pitchliteInit(
             bigWindow,
@@ -179,26 +178,30 @@ export class PitchService implements PitchInputPort {
 
         await audioContext.audioWorklet.addModule('assets/audio-accumulator.js');
 
-        this.accumNode = new AudioWorkletNode(audioContext, 'audio-accumulator', {
+        const node = new AudioWorkletNode(audioContext, 'audio-accumulator', {
             numberOfInputs: 1,
             numberOfOutputs: 1,
             outputChannelCount: [2],
         });
 
+        this.accumNode = node;
         this.sourceNode = audioContext.createMediaStreamSource(this.stream);
-        this.sourceNode.connect(this.accumNode);
+        this.sourceNode.connect(node);
 
         this.analyser = audioContext.createAnalyser();
         this.analyser.fftSize = 2048;
 
-        this.accumNode.connect(this.analyser);
+        node.connect(this.analyser);
 
         const gainNode = audioContext.createGain();
+        this.gainNode = gainNode;
         gainNode.gain.value = 0.0;
         this.analyser.connect(gainNode);
         gainNode.connect(audioContext.destination);
 
-        this.accumNode.port.onmessage = (event) => {
+        node.port.onmessage = (event) => {
+            // A frame can already be queued when the activity releases this port.
+            if (this.accumNode !== node || !this.wasmModule) { return; }
             const capturedAtMs = performance.now();
             const normalization = normalizeAudioFrame(event.data.data);
             if (normalization.kind !== 'normalized') {
@@ -225,6 +228,7 @@ export class PitchService implements PitchInputPort {
 
                 const wasmArrayPitches = new Float32Array(this.wasmModule.HEAPF32.buffer, this.ptrPitches, this.n_pitches);
                 const pitch = wasmArrayPitches[this.n_pitches - 1];
+                this.wasmModule._memset(this.ptr, 0, bigWindow * Float32Array.BYTES_PER_ELEMENT);
                 if (Number.isFinite(pitch) && pitch > 0) {
                     this.pitch$.next(pitch);
                     this.estimates$.next({
@@ -242,12 +246,12 @@ export class PitchService implements PitchInputPort {
                         emittedAtMs: performance.now()
                     });
                 }
-                this.wasmModule._memset(this.ptr, 0, bigWindow * Float32Array.BYTES_PER_ELEMENT);
             }
         };
     }
 
     async acquire(signal: AbortSignal): Promise<PitchInputSession> {
+        if (signal.aborted) { throw new DOMException('Pitch session cancelled', 'AbortError'); }
         if (this.activitySessionActive) {
             throw new Error('The microphone is already owned by an activity session');
         }
@@ -270,6 +274,7 @@ export class PitchService implements PitchInputPort {
         try {
             await this.primeMicrophoneAccess();
             await this.connect();
+            if (signal.aborted) { throw new DOMException('Pitch session cancelled', 'AbortError'); }
             signal.addEventListener('abort', abortRelease, { once: true });
             return { release };
         } catch (error) {
@@ -285,23 +290,20 @@ export class PitchService implements PitchInputPort {
      * pitchService.disconnect();
      */
     disconnect() {
-        console.log("Stopping and disconnecting and cleaning up");
-        this.isStopped = true;
-
-        if (this.accumNode) {
-            this.accumNode.disconnect();
+        const node = this.accumNode;
+        this.accumNode = null;
+        if (node) {
+            node.port.onmessage = null;
+            node.port.close();
+            node.disconnect();
         }
-
-        if (this.sourceNode) {
-            this.sourceNode.disconnect();
-        }
-
-        if (this.stream) {
-            this.stream.getTracks().forEach(function (track: any) {
-                console.log('Stopping stream');
-                track.stop();
-            });
-        }
+        this.sourceNode?.disconnect();
+        this.sourceNode = null;
+        this.analyser?.disconnect();
+        this.analyser = null;
+        this.gainNode?.disconnect();
+        this.gainNode = null;
+        this.stream?.getTracks().forEach(track => track.stop());
 
         if (this.primedStream) {
             this.primedStream.getTracks().forEach(track => track.stop());

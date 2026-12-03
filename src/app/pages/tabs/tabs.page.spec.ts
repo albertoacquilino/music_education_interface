@@ -1,3 +1,4 @@
+import { LocalizationService } from '../../i18n/localization.service';
 import { NavigationEnd } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { TabsComponent } from './tabs.page';
@@ -48,7 +49,8 @@ describe('TabsComponent activity selection', () => {
         setInstrument: jasmine.createSpy('setInstrument'),
         unlockAudio: jasmine.createSpy('unlockAudio').and.resolveTo()
       } as any,
-      session as any
+      session as any,
+      new LocalizationService(document.implementation.createHTMLDocument())
     );
   });
 

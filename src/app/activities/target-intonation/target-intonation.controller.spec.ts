@@ -91,7 +91,6 @@ describe('TargetIntonationController', () => {
   let activePitchSubscriptions: number;
   let pitchRelease: jasmine.Spy;
   let pitchAcquire: jasmine.Spy;
-  let persistence: { open: jasmine.Spy; close: jasmine.Spy };
   let playbacks: { stop: jasmine.Spy }[];
   let audio: {
     unlockFromUserGesture: jasmine.Spy;
@@ -121,10 +120,6 @@ describe('TargetIntonationController', () => {
     pitchAcquire = jasmine.createSpy('pitchAcquire').and.resolveTo({
       release: pitchRelease
     });
-    persistence = {
-      open: jasmine.createSpy('open').and.resolveTo(),
-      close: jasmine.createSpy('close').and.resolveTo()
-    };
     playbacks = [];
     audio = {
       unlockFromUserGesture: jasmine.createSpy('unlock').and.resolveTo(),
@@ -151,7 +146,6 @@ describe('TargetIntonationController', () => {
         forTarget: target => scoreForTarget(target.displayToken)
       },
       instruments,
-      persistence,
       random: () => 0
     };
     const trumpet = instruments.get('trumpet-bb');
@@ -194,8 +188,6 @@ describe('TargetIntonationController', () => {
     expect(result.successfulTargets).toBe(1);
     expect(result.attempts[0].timeToFirstValidEstimateMs).toBe(0);
     expect(result.attempts[0].timeToStableHoldMs).toBe(300);
-    expect(persistence.open).toHaveBeenCalledTimes(1);
-    expect(persistence.close).toHaveBeenCalledOnceWith(result);
     expect(pitchRelease).toHaveBeenCalledTimes(1);
     expect(activePitchSubscriptions).toBe(0);
     expect(clock.pendingTimerCount).toBe(0);
@@ -294,7 +286,6 @@ describe('TargetIntonationController', () => {
     expect(result.completedTargets).toBe(2);
     expect(result.successfulTargets).toBe(2);
     expect(result.attempts.length).toBe(2);
-    expect(persistence.close).toHaveBeenCalledTimes(1);
   });
 
   it('enforces the configured maximum attempts policy', async () => {
@@ -322,7 +313,6 @@ describe('TargetIntonationController', () => {
     expect(first.cancelReason).toBe('navigation');
     expect(repeated).toBe(first);
     expect(first.attempts[0].outcome).toBe('cancelled');
-    expect(persistence.close).toHaveBeenCalledTimes(1);
     expect(pitchRelease).toHaveBeenCalledTimes(1);
     expect(activePitchSubscriptions).toBe(0);
     expect(clock.pendingTimerCount).toBe(0);
@@ -338,7 +328,6 @@ describe('TargetIntonationController', () => {
 
     expect(currentState().kind).toBe('awaiting-signal');
     expect(currentState().targetNumber).toBe(1);
-    expect(persistence.open).toHaveBeenCalledTimes(2);
     expect(pitchAcquire).toHaveBeenCalledTimes(2);
   });
 
@@ -366,7 +355,6 @@ describe('TargetIntonationController', () => {
     expect(result.outcome).toBe('failed');
     expect(result.failure?.code).toBe('resource-failed');
     expect(result.failure?.message).toContain('microphone denied');
-    expect(persistence.open).not.toHaveBeenCalled();
     expect(activePitchSubscriptions).toBe(0);
   });
 
@@ -378,7 +366,6 @@ describe('TargetIntonationController', () => {
     expect(result.outcome).toBe('failed');
     expect(result.failure?.message).toContain('pitch stream failed');
     expect(pitchRelease).toHaveBeenCalledTimes(1);
-    expect(persistence.close).toHaveBeenCalledTimes(1);
     expect(activePitchSubscriptions).toBe(0);
   });
 
@@ -427,7 +414,6 @@ describe('TargetIntonationController', () => {
     expect(result.outcome).toBe('failed');
     expect(result.failure?.code).toBe('invalid-config');
     expect(pitchAcquire).not.toHaveBeenCalled();
-    expect(persistence.open).not.toHaveBeenCalled();
   });
 
   async function startAndBeginAttempt(): Promise<void> {

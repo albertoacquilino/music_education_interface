@@ -19,25 +19,10 @@ export const routes: Routes = [
     pathMatch: 'full', // Ensures the entire URL path matches
   },
 
-  // Uncomment and configure the following routes as needed
-  // {
-  //   path: '',
-  //   loadComponent: () => import('./pages/signin/signin.page').then(m => m.SigninPage),
-  //   canActivate: [authGuard] // Protects the route with an authentication guard
-  // },
-  // {
-  //   path: 'signup',
-  //   loadComponent: () => import('./pages/signup/signup.page').then(m => m.SignupPage),
-  // },
-  // {
-  //   path: 'register',
-  //   loadComponent: () => import('./pages/register/register.page').then(m => m.RegisterPage),
-  // },
-  // {
-  //   path: 'profile',
-  //   loadComponent: () => import('./pages/profile/profile.page').then(m => m.ProfilePage),
-  // },
-
+  {
+    path: 'privacy',
+    loadComponent: () => import('./i18n/privacy.page').then(m => m.PrivacyPage),
+  },
   {
     path: 'home',
     loadComponent: () => import('./pages/tabs/tabs.page').then(m => m.TabsComponent), // Loads the TabsComponent for the home route

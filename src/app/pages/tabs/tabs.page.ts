@@ -6,6 +6,9 @@
  * See the LICENSE file for more details.
  */
 
+import { LocalizationService } from '../../i18n/localization.service';
+import { LANGUAGES, LOCALES } from '../../i18n/locales';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule, IonTabs, MenuController, PickerController } from '@ionic/angular';
@@ -45,7 +48,9 @@ const INSTRUMENT_OPTIONS = ['trumpet', 'clarinet', 'oboe', 'flute'] as const;
   selector: 'app-tabs',
   templateUrl: './tabs.page.html',
   styleUrls: ['./tabs.page.scss'],
-  imports: [IonicModule, CommonModule],
+  imports: [
+    TranslatePipe, IonicModule, CommonModule,
+  ],
   standalone: true
 })
 /**
@@ -59,6 +64,8 @@ export class TabsComponent implements OnInit, OnDestroy {
   useDynamics = false;
   isDarkMode = false;
   language = 'en';
+  readonly languageNames = LANGUAGES;
+  readonly locales = LOCALES;
   refFrequencyValue$ = 440;
   readonly brandIcon = APP_BRAND_ICON;
   readonly brandIconSrcSetMobile = APP_BRAND_ICON_SRCSET_MOBILE;
@@ -74,6 +81,7 @@ export class TabsComponent implements OnInit, OnDestroy {
     private refFrequencyService: RefFreqService,
     private soundsService: SoundsService,
     private activitySession: ActivitySessionService,
+    readonly i18n: LocalizationService,
   ) { }
   @ViewChild('tabs', { static: false }) tabs: IonTabs | undefined;
 
@@ -287,6 +295,11 @@ export class TabsComponent implements OnInit, OnDestroy {
     await this.soundsService.unlockAudio();
   }
 
+  async openPrivacy(): Promise<void> {
+    await this.closeMenu();
+    void this.router.navigate(['/privacy']);
+  }
+
   async openPicker(type: 'frequency') {
     if (this.isDisabled()) {
       return;
@@ -294,7 +307,7 @@ export class TabsComponent implements OnInit, OnDestroy {
 
     const options = range(MINREFFREQUENCY, MAXREFFREQUENCY + 1, 1).map(value => ({
       value,
-      text: `${value} Hz`,
+      text: `${this.i18n.number(value)} Hz`,
     }));
 
     const selectedIndex = options.findIndex(option => option.value === this.refFrequencyValue$);
@@ -310,11 +323,11 @@ export class TabsComponent implements OnInit, OnDestroy {
       ],
       buttons: [
         {
-          text: 'Cancel',
+          text: this.i18n.message('cancel'),
           role: 'cancel',
         },
         {
-          text: 'Confirm',
+          text: this.i18n.message('confirm'),
           handler: (value) => {
             this.refFrequencyValue$ = value[type].value;
             this.refFrequencyService.setRefFrequency(this.refFrequencyValue$);

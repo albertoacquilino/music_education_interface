@@ -2,7 +2,6 @@ import { Observable } from 'rxjs';
 import { Score } from '../../models/score.types';
 import { InstrumentDefinition, NoteTarget } from '../../instruments/instrument-definition';
 import { InstrumentRegistryPort } from '../../instruments/instrument-registry.service';
-import { ActivityResultBase } from './activity.types';
 
 export interface CancelHandle {
   cancel(): void;
@@ -80,27 +79,11 @@ export interface NotationPort {
   forTarget(target: NoteTarget): Score;
 }
 
-export interface ActivitySessionEnvelope {
-  readonly schemaVersion: 2;
-  readonly sessionId: string;
-  readonly activityId: ActivityResultBase['activityId'];
-  readonly activityVersion: string;
-  readonly instrumentId: InstrumentDefinition['id'];
-  readonly config: unknown;
-  readonly startedAtMs: number;
-}
-
-export interface ActivityPersistencePort {
-  open(envelope: ActivitySessionEnvelope): Promise<void>;
-  close(result: ActivityResultBase): Promise<void>;
-}
-
 export interface ActivityContext {
   readonly clock: ClockPort;
   readonly audio: AudioPort;
   readonly pitch: PitchInputPort;
   readonly notation: NotationPort;
   readonly instruments: InstrumentRegistryPort;
-  readonly persistence: ActivityPersistencePort;
   readonly random: () => number;
 }

@@ -6,6 +6,7 @@
  * See the LICENSE file for more details.
  */
 
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -21,7 +22,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './semaphore-light.component.html',
   styleUrls: ['./semaphore-light.component.scss'],
   standalone: true,
-  imports: [CommonModule]
+  imports: [TranslatePipe, CommonModule]
 })
 export class SemaphoreLightComponent implements OnInit {
   /** 

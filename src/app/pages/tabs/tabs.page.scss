@@ -27,8 +27,18 @@ ion-tab-bar.custom-tab-bar {
 }
 
 ion-tab-button {
+  --padding-start: 2px;
+  --padding-end: 2px;
+  min-width: 0;
   font-weight: 600;
   font-size: 0.85rem;
+
+  ion-label {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.15;
+  }
 
   ion-icon {
     font-size: 22px;
@@ -401,6 +411,15 @@ ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button {
   font-weight: 600;
   letter-spacing: 0.02em;
   font-size: 0.85rem;
+  min-width: 0;
+  white-space: normal;
+
+  ion-label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.2;
+    margin-block: 4px;
+  }
 }
 
 ion-menu[menuId="settingsMenu"] .mode-item {

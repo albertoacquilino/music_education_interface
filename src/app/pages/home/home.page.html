@@ -29,10 +29,10 @@
                   <trumpet-diagram [trumpetButtons]="trumpetBtns"></trumpet-diagram>
                 </ng-container>
                 <ng-container *ngIf="selectedInstrument === 'clarinet'">
-                  <img [src]="clarinetPosition" alt="Clarinet Position" />
+                  <img [src]="clarinetPosition" [alt]="'clarinetFingering' | translate" />
                 </ng-container>
                 <ng-container *ngIf="selectedInstrument === 'oboe'">
-                  <img [src]="oboePosition" alt="Oboe Position" />
+                  <img [src]="oboePosition" [alt]="'oboeFingering' | translate" />
                 </ng-container>
               </ng-template>
             </div>
@@ -44,21 +44,21 @@
 
         <!-- PLAYING ONLY: instrument + score left, status rail right -->
         <div class="exercise-shell" *ngIf="isPlaying()">
-          <aside class="exercise-rail exercise-rail--status surface-panel" aria-label="Beat and phase">
+          <aside class="exercise-rail exercise-rail--status surface-panel" [attr.aria-label]="'beatAndPhase' | translate">
             <div class="metronome status-panel">
               <div class="metronome-bullet">
                 <h1 id="metronome-label">
-                  {{ currentBeat >= 0 ? (currentBeat + 1): '&nbsp;'}}
+                  {{ currentBeat >= 0 ? i18n.number(currentBeat + 1) : '&nbsp;'}}
                 </h1>
                 <semaphore-light [currentAction]="currentAction"></semaphore-light>
               </div>
             </div>
           </aside>
 
-          <div class="stage-practice-group surface-panel" aria-label="Practice">
+          <div class="stage-practice-group surface-panel" [attr.aria-label]="'practice' | translate">
             <div class="stage-instrument surface-panel"
               [class.is-vertical-instrument]="!isTunerExercise() && (selectedInstrument === 'clarinet' || selectedInstrument === 'oboe')"
-              aria-label="Instrument">
+              [attr.aria-label]="'instrument' | translate">
               <ng-container *ngIf="isTunerExercise(); else playingInstrumentDiagram">
                 <div class="chromatic-tuner visual-panel">
                   <chromatic-tuner
@@ -76,26 +76,26 @@
                 </ng-container>
                 <ng-container *ngIf="selectedInstrument === 'clarinet'">
                   <div class="clarinet visual-panel">
-                    <img [src]="clarinetPosition" alt="Clarinet Position" />
+                    <img [src]="clarinetPosition" [alt]="'clarinetFingering' | translate" />
                   </div>
                 </ng-container>
                 <ng-container *ngIf="selectedInstrument === 'oboe'">
                   <div class="oboe visual-panel">
-                    <img [src]="oboePosition" alt="Oboe Position" />
+                    <img [src]="oboePosition" [alt]="'oboeFingering' | translate" />
                   </div>
                 </ng-container>
               </ng-template>
             </div>
 
-            <section class="stage-notation surface-panel" aria-label="Score">
+            <section class="stage-notation surface-panel" [attr.aria-label]="'score' | translate">
               <div class="pitch-feedback" *ngIf="!isTunerExercise() && isPlaying()" [ngClass]="pitchAccuracyClass">
                 <div class="pitch-feedback-label">{{ pitchFeedbackLabel }}</div>
-                <div class="pitch-bar" aria-hidden="true">
+                <div class="pitch-bar" dir="ltr" aria-hidden="true">
                   <div class="pitch-marker" [style.left.%]="pitchBarPosition"></div>
                 </div>
               </div>
 
-              <div class="score">
+              <div class="score" dir="ltr">
                 <score-view id="score-image" [score]="score" [language]="language"></score-view>
               </div>
             </section>
@@ -113,7 +113,7 @@
 
             <div class="low-note-wrapper">
               <note-selector
-                label="Lowest Note:"
+                [label]="'lowestNote' | translate"
                 [note]="lowNote"
                 [selectedInstrument]="exerciseNoteKey"
                 [useFlatsAndSharps]="useFlatsAndSharps"
@@ -123,7 +123,7 @@
 
             <div class="high-note-wrapper">
               <note-selector
-                label="Highest Note:"
+                [label]="'highestNote' | translate"
                 [note]="highNote"
                 [selectedInstrument]="exerciseNoteKey"
                 [useFlatsAndSharps]="useFlatsAndSharps"
@@ -134,12 +134,12 @@
 
           <div class="sounds-loading-hint" *ngIf="soundsLoading$ | async">
             <ion-spinner name="crescent"></ion-spinner>
-            <span>Loading sounds, please wait before starting the exercise.</span>
+            <span>{{ 'waitForSounds' | translate }}</span>
           </div>
 
           <div class="ios-audio-hint" *ngIf="showIOSWebAudioHint">
-            <span>On iPhone/iPad browsers, audio may be muted when the side switch is set to Silent.</span>
-            <button type="button" class="ios-audio-hint-dismiss" (click)="dismissIOSWebAudioHint()">Dismiss</button>
+            <span>{{ 'silentSwitch' | translate }}</span>
+            <button type="button" class="ios-audio-hint-dismiss" (click)="dismissIOSWebAudioHint()">{{ 'dismiss' | translate }}</button>
           </div>
         </div>
 
@@ -150,7 +150,7 @@
   <ion-footer class="exercise-footer">
     <div class="exercise-footer-inner">
       <ion-button (click)="startStop()" expand="block" [disabled]="(soundsLoading$ | async) && !isPlaying()">
-        {{isPlaying() ? 'Stop': ((soundsLoading$ | async) ? 'Loading sounds...' : 'Start')}}
+        {{ (isPlaying() ? 'stop' : (soundsLoading$ | async) ? 'loadingSounds' : 'start') | translate }}
       </ion-button>
     </div>
   </ion-footer>

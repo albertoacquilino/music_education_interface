@@ -63,7 +63,6 @@ export class TargetIntonationController implements LearningActivityController<
   private completedTargets = 0;
   private successfulTargets = 0;
   private attempts: IntonationAttemptResult[] = [];
-  private persistenceOpened = false;
   private resourcesReleased = false;
   private terminalStarted = false;
   private sessionSequence = 0;
@@ -124,17 +123,6 @@ export class TargetIntonationController implements LearningActivityController<
           });
         }
       });
-
-      await context.persistence.open({
-        schemaVersion: 2,
-        sessionId: this.sessionId,
-        activityId: this.activityId,
-        activityVersion: this.activityVersion,
-        instrumentId: config.instrumentId,
-        config,
-        startedAtMs: this.startedAtMs
-      });
-      this.persistenceOpened = true;
 
       this.selectAndPresentTarget();
     } catch (error) {
@@ -214,9 +202,7 @@ export class TargetIntonationController implements LearningActivityController<
     }
 
     let result = this.buildResult('cancelled', { cancelReason: reason });
-    const resourceFailure = await this.releaseResources();
-    const persistenceFailure = await this.closePersistence(result);
-    const terminalFailure = resourceFailure ?? persistenceFailure;
+    const terminalFailure = await this.releaseResources();
     if (terminalFailure) {
       result = this.buildResult('failed', {
         failure: {
@@ -271,7 +257,6 @@ export class TargetIntonationController implements LearningActivityController<
     this.completedTargets = 0;
     this.successfulTargets = 0;
     this.attempts = [];
-    this.persistenceOpened = false;
     this.resourcesReleased = false;
     this.terminalStarted = false;
     this.abortListener = null;
@@ -628,9 +613,7 @@ export class TargetIntonationController implements LearningActivityController<
     }
     this.terminalStarted = true;
     let result = this.buildResult('completed');
-    const resourceFailure = await this.releaseResources();
-    const persistenceFailure = await this.closePersistence(result);
-    const terminalFailure = resourceFailure ?? persistenceFailure;
+    const terminalFailure = await this.releaseResources();
 
     if (terminalFailure) {
       result = this.buildResult('failed', {
@@ -663,7 +646,6 @@ export class TargetIntonationController implements LearningActivityController<
     this.terminalStarted = true;
     const result = this.buildResult('failed', { failure });
     await this.releaseResources();
-    await this.closePersistence(result);
     this.snapshot$.next({
       lifecycle: 'failed',
       sessionId: this.sessionId,
@@ -765,21 +747,6 @@ export class TargetIntonationController implements LearningActivityController<
       failure ??= this.errorMessage(error);
     }
     return failure;
-  }
-
-  private async closePersistence(
-    result: TargetIntonationResult
-  ): Promise<string | null> {
-    if (!this.persistenceOpened || !this.context) {
-      return null;
-    }
-    this.persistenceOpened = false;
-    try {
-      await this.context.persistence.close(result);
-      return null;
-    } catch (error) {
-      return this.errorMessage(error);
-    }
   }
 
   private randomIndex(length: number): number {

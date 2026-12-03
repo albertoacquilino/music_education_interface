@@ -12,22 +12,22 @@
       <div class="light-wrapper">
         <div class="light" [style.background-color]="getCircleColor('Rest')"></div>
       </div>
-      <span class="light-label">REST</span>
+      <span class="light-label">{{ 'rest' | translate }}</span>
     </div>
     <div class="light-container" [class.active]="isActive('Listen')">
       <div class="light-wrapper">
         <div class="light" [style.background-color]="getCircleColor('Listen')"></div>
       </div>
-      <span class="light-label">LISTEN</span>
+      <span class="light-label">{{ 'listen' | translate }}</span>
     </div>
     <div class="light-container" [class.active]="isActive('Play')">
       <div class="light-wrapper">
         <div class="light" [style.background-color]="getCircleColor('Play')"></div>
       </div>
-      <span class="light-label">PLAY</span>
+      <span class="light-label">{{ 'play' | translate }}</span>
     </div>
   </div>
 </div>
 <ng-template #noAction>
-  <div class="no-action-text">Press Start to begin</div>
+  <div class="no-action-text">{{ 'pressStart' | translate }}</div>
 </ng-template>

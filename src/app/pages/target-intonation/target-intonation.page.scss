@@ -9,6 +9,8 @@
   min-height: 100%;
   margin: 0 auto;
   padding: var(--app-pad);
+  padding-block-start: calc(var(--app-top-inset, 0px) + var(--app-pad));
+  padding-block-end: calc(var(--app-bottom-inset, 0px) + var(--app-pad));
   display: flex;
   flex-direction: column;
   gap: var(--app-gap);
@@ -50,7 +52,7 @@
   background: rgba(56, 128, 255, 0.1);
   color: var(--ion-color-primary, #3880ff);
   font-weight: 800;
-  text-align: right;
+  text-align: end;
 
   span {
     display: block;
@@ -191,7 +193,7 @@
 
   .activity-progress {
     width: 100%;
-    text-align: left;
+    text-align: start;
     box-sizing: border-box;
   }
 

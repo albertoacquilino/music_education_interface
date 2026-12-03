@@ -1,36 +1,24 @@
 # Harmony Hub - Music Education Interface
 
-## Overview
-Music Education Interface is an open-source application released under the Affero GPLv3 license. The app is designed to help students learn the trumpet, providing interactive tools and resources for music education.
+MEI helps trumpet, clarinet, oboe and flute players practise fingering, pitch and intonation. The Community Edition is available under the GNU Affero General Public License v3.0.
 
-## Documentation
-Comprehensive documentation is available in the [`documentation`](./documentation) folder. It is automatically generated using the [Compodoc](https://compodoc.app/) tool.
+## Practice and privacy
 
-To generate the documentation, run:
+No account is needed. The microphone is used for on-device feedback. Instrument and practice preferences are stored locally, and legacy Firebase authentication and research uploads have been removed. Open **Options → Privacy policy** for information about local data, microphone use and the previous research versions.
 
-```bash
-npm run compodoc
-```
+The public [web app](https://lobster-app-n5bs2.ondigitalocean.app/home/exercise) is a static Community deployment on DigitalOcean App Platform. The static site serves the contents of `www` and uses `index.html` as its catch-all document for direct links such as `/home/intonation` and `/privacy`. Firebase Hosting is obsolete.
 
-## Building the App
-You can build the app for iOS or Android using Ionic Capacitor:
+## Build and test
 
-```bash
-ionic capacitor build ios --prod
-# or
-ionic capacitor build android --prod
-```
+Use Node.js 22. Install dependencies with `npm ci`, start a development server with `npm start`, or build the production site with `npm run build`. Run `npm run lint` and `npm run test:ci` with Chrome available. The [iOS build notes](docs/ios-build.md) and [Android build notes](docs/android-build.md) cover local native builds.
 
-### Important for iOS Release
-When archiving the app for release on iOS, patch the following file:
+Run `npm run compodoc` to generate local API documentation.
 
-`ios/App/Pods/Target Support Files/Pods-App/Pods-App-frameworks.sh`
+## Translations
 
-At line 44, replace:
-```diff
-- source="$(readlink "${source}")"
-+ source="$(readlink -f "${source}")"
-```
+Interface strings are in `src/app/i18n/messages.ts`. Add one key with a complete translation for every supported locale, matching any named placeholders such as `{count}`. Use `TranslatePipe` in templates and `LocalizationService` for dialogs and generated messages. `npm run check:i18n` checks locale and placeholder coverage and detects literal text in templates. Angular's strict template checks validate key references.
+
+Use `LocalizationService.number` for displayed numbers and units. Keep musical notation and time axes in their semantic orientation. Check long labels, Arabic RTL, mobile layouts and both colour themes. The **App language** setting follows the device by default and is independent of the **Note names** setting.
 
 ## Version Updates
 - In `ios/App/App.xcodeproj/project.pbxproj`, update `CURRENT_PROJECT_VERSION` and `MARKETING_VERSION`.

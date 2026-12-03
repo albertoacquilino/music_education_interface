@@ -70,3 +70,6 @@ testem.log
 .DS_Store
 Thumbs.db
 
+
+# Generated API documentation
+/documentation/

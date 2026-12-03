@@ -6,6 +6,7 @@
  * See the LICENSE file for more details.
  */
 
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
 import { Haptics } from '@capacitor/haptics';
@@ -26,9 +27,9 @@ const TICK_SOUND = new Howl({ src: ['assets/sounds/tick_weak.m4a'] });
     selector: 'scroll-image-component',
     template: `
     <div class="container">
-      <div class="scroll-hint">Drag ↑ ↓</div>
+      <div class="scroll-hint">{{ 'drag' | translate }}</div>
       <div class="image-container">
-        <img [src]="image">
+        <img [src]="image" [alt]="labels[index] || ''">
       </div>
 
       <div class="scrollable" 
@@ -145,7 +146,7 @@ const TICK_SOUND = new Howl({ src: ['assets/sounds/tick_weak.m4a'] });
     }
     `],
     standalone: true,
-    imports: [IonicModule, CommonModule, FontAwesomeModule],
+    imports: [TranslatePipe, IonicModule, CommonModule, FontAwesomeModule],
 })
 export class ScrollImageComponent implements AfterViewInit, OnChanges {
     /** 
@@ -153,6 +154,8 @@ export class ScrollImageComponent implements AfterViewInit, OnChanges {
      * 
      * This property accepts an array of strings representing the image URLs to be displayed.
      */
+    @Input() labels: readonly string[] = [];
+
     @Input() images: string[] = [];
 
     /** 

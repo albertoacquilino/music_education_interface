@@ -1,3 +1,4 @@
+import { LocalizationService } from '../../i18n/localization.service';
 import { PickerController } from '@ionic/angular';
 import { PickerOptions } from '@ionic/core';
 import { MINTEMPO, MAXTEMPO } from '../../constants';
@@ -15,7 +16,9 @@ describe('Tempo selector dismissal', () => {
       getColumn: jasmine.createSpy('getColumn').and.callFake(async () => config.columns![0])
     };
     const controller = { create: async (options: PickerOptions) => { config = options; return picker; } };
-    selector = new TempoSelectorComponent(controller as PickerController);
+    selector = new TempoSelectorComponent(
+      controller as PickerController, new LocalizationService(document.implementation.createHTMLDocument())
+    );
     selector.tempo = 80;
     spyOn(selector.change, 'emit');
   });

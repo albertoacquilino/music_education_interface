@@ -40,7 +40,7 @@ These commands do not override the deployment target. An unsigned archive demons
 
 ## Privacy and distribution review still required
 
-The Device disk-space issue identified during modernization is addressed by a version-checked, reproducible iOS source patch. See [Device privacy patch](ios-device-privacy.md) for its scope, optional-field behavior, installation requirements, archive checks and remaining privacy obligations. No speculative privacy declaration was added; existing telemetry is preserved.
+Removing the Capacitor Device plugin also removes its old disk-space patch and device identifier access. The app includes a privacy manifest and localized microphone purpose strings for the 12 supported languages. Before submission, review the final linked SDKs and aggregate Xcode privacy report, including required-reason APIs.
 
 Static analysis reports warnings in unchanged `CAPPlugin.m` (self initialization) and `Keyboard.m` (uninitialized values). Compilation succeeds, but these findings need plugin-level review; those dependency sources were not patched. Existing API deprecations, CocoaPods script output warnings and optional AppIntents metadata messages are also reported.
 
@@ -50,7 +50,6 @@ Before TestFlight: verify Apple account access, signing/provisioning, agreements
 
 - [Xcode support matrix](https://developer.apple.com/xcode/system-requirements)
 - [Apple SDK upload minimum](https://developer.apple.com/news/upcoming-requirements/?id=04282026a)
-- [Capacitor Device v6 privacy requirements](https://capacitorjs.com/docs/v6/apis/device)
 - [Apple required-reason API policy](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
 
 ## Validation results (2026-11-16)
