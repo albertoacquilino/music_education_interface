@@ -28,6 +28,8 @@ console.log(`Verified scene startup packaging, compiled delegate/storyboard and 
 // A cached native public/ directory can silently omit already-fixed web behavior.
 const web = process.argv[4];
 if (web) {
+    assert.ok(fs.statSync(path.join(web, 'index.html'), { throwIfNoEntry: false })?.isFile(),
+        'Production web directory must contain index.html');
     let checked = 0;
     const verify = (directory, relative = '') => {
         for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
