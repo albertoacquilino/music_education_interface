@@ -97,41 +97,6 @@ ion-menu[menuId="settingsMenu"] {
     font-size: 0.9rem;
   }
 
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher {
-    width: 100%;
-    min-width: 0;
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button {
-    min-width: 0;
-    min-height: 40px;
-    font-size: 0.78rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button::part(native) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-label {
-    max-width: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.78rem;
-    line-height: 1.1;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100%;
-  }
 }
 
 ion-menu[menuId="settingsMenu"] ion-content {
@@ -161,23 +126,6 @@ ion-menu[menuId="settingsMenu"] ion-select,
 ion-menu[menuId="settingsMenu"] ion-select-option,
 ion-menu[menuId="settingsMenu"] ion-toggle {
   color: #000000;
-}
-
-ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher {
-  --background: #f1f1f1;
-  --border-radius: 14px;
-  --indicator-box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-  padding: 4px;
-}
-
-ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button {
-  --color: #1f1f1f;
-  --color-checked: #111111;
-  --indicator-color: #ffffff;
-  min-height: 44px;
-  border-radius: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
 }
 
 // Overlay theme used by settings menu select popups (instrument + nomenclature).
@@ -649,8 +597,8 @@ app-pitchlite .tuner-card {
 
 // DARK MODE STYLES
 body.dark-theme {
-  --app-shell-bg: #0a0a0a;
-  --app-surface: #111111;
+  --app-shell-bg: #111111;
+  --app-surface: var(--app-shell-bg);
   --app-surface-muted: #161616;
   --app-border: #2a2a2a;
 
@@ -704,9 +652,9 @@ body.dark-theme {
     color: #ffffff !important;
   }
 
-  //4. OVERRIDE: Tempo aur Note Selectors (Boxes Black, Text White, Border Fixed)
+  // Match the exercise inputs to the surrounding dark surface.
   tempo-selector, note-selector {
-    background-color: #000000 !important;
+    background-color: var(--app-surface) !important;
     color: #ffffff !important;
     overflow: hidden !important; 
     border-radius: 6px !important; 
@@ -739,9 +687,9 @@ body.dark-theme {
     color: #ffffff;
   }
 
-  //OVERRIDE: Main Score Area (Background Black, VexFlow Notes White)
+  // Keep the score surface continuous with its panel in dark mode.
   score-view .score-surface {
-    background-color: #000000 !important;
+    background-color: var(--app-surface) !important;
   }
 
   score-view svg {
@@ -772,15 +720,6 @@ body.dark-theme {
     color: #4c8dff;
   }
 
-  #main-content .pitch-feedback {
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  #main-content .pitch-marker {
-    background: #fff;
-    border-color: #222;
-  }
-
   // Ensure bottom tab bar follows dark mode palette.
   ion-tab-bar,
   ion-tab-bar.custom-tab-bar {
@@ -797,8 +736,8 @@ body.dark-theme {
 
   // Settings menu styles so Options panel does not stay light.
   ion-menu[menuId="settingsMenu"] {
-    --background: #0d0d0d;
-    --ion-background-color: #0d0d0d;
+    --background: var(--app-surface);
+    --ion-background-color: var(--app-surface);
     --ion-text-color: #ffffff;
     border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -808,7 +747,7 @@ body.dark-theme {
   }
 
   ion-menu[menuId="settingsMenu"] ion-content {
-    --background: #0d0d0d;
+    --background: var(--app-surface);
     --color: #ffffff;
   }
 
@@ -837,33 +776,6 @@ body.dark-theme {
     color: #ffffff;
   }
 
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher {
-    --background: linear-gradient(180deg, #171717 0%, #0e0e0e 100%) !important;
-    --border-radius: 14px !important;
-    --indicator-box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 4px;
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button {
-    --color: #aeb9cc !important;
-    --color-checked: #08111f !important;
-    --indicator-color: linear-gradient(135deg, #62a0ff 0%, #3f7bff 100%) !important;
-    min-height: 44px;
-    border-radius: 12px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    transition: transform 120ms ease, opacity 120ms ease;
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button::part(indicator) {
-    box-shadow: 0 8px 16px rgba(34, 76, 180, 0.35);
-  }
-
-  ion-menu[menuId="settingsMenu"] ion-segment.mode-switcher ion-segment-button:not(.segment-button-checked) {
-    opacity: 0.9;
-  }
-
   // Keep standalone tuner route dark as well.
   app-pitchlite,
   app-pitchlite ion-content,
@@ -885,11 +797,6 @@ body.dark-theme {
   app-target-intonation ion-item {
     --background: transparent;
     --color: #ffffff;
-  }
-
-  app-pitchlite .tuner-card.surface-panel {
-    background: var(--app-surface, #111111) !important;
-    border-color: var(--app-border, #2a2a2a);
   }
 
   ion-popover::part(content),

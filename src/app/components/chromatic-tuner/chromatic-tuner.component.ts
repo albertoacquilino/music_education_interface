@@ -26,6 +26,8 @@ import {
 
 const MIN_CENTS = -40;
 const MAX_CENTS = 40;
+const IN_TUNE_CENTS = 15;
+const NEAR_TUNE_CENTS = 30;
 const LOWEST_MIDI = 21;
 const HIGHEST_MIDI = 119;
 const PITCH_CLASS_NAMES = [
@@ -42,6 +44,10 @@ const PITCH_CLASS_NAMES = [
     'A#/Bb',
     'B'
 ] as const;
+
+const SOLFEGE_NAMES: Readonly<Record<string, string>> = {
+    C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si'
+};
 
 @Component({
     selector: 'chromatic-tuner',
@@ -82,6 +88,15 @@ export class ChromaticTunerComponent implements AfterViewInit, OnDestroy {
 
     get targetFeedback(): IntonationFeedback | null {
         return this.explicitTargetFeedback;
+    }
+
+    @Input() noteNames = 'en';
+
+    get displayedNote(): string {
+        const note = this.noteNames === 'it'
+            ? this.currentNote.replace(/[A-G]/g, letter => SOLFEGE_NAMES[letter])
+            : this.currentNote;
+        return note.replace(/#/g, '♯').replace(/b/g, '♭');
     }
 
     pointerTransform = 'rotate(0deg)';
@@ -182,9 +197,9 @@ export class ChromaticTunerComponent implements AfterViewInit, OnDestroy {
     showEmoji(cents: number): void {
         if (this.detectedPitch === 0) {
             this.currentEmoji = '';
-        } else if (Math.abs(cents) <= 10) {
+        } else if (Math.abs(cents) <= IN_TUNE_CENTS) {
             this.currentEmoji = 'happy';
-        } else if (Math.abs(cents) <= 30) {
+        } else if (Math.abs(cents) <= NEAR_TUNE_CENTS) {
             this.currentEmoji = 'confused';
         } else {
             this.currentEmoji = 'notHappy';

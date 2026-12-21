@@ -33,9 +33,12 @@ export const routes: Routes = [
       },
       {
         path: 'intonation',
-        loadComponent: () => import(
-          './pages/target-intonation/target-intonation.page'
-        ).then(m => m.TargetIntonationPage),
+        redirectTo: 'tuner',
+        pathMatch: 'full',
+      },
+      {
+        path: 'tuner',
+        loadComponent: () => import('./pages/pitchlite/pitchlite.page').then(m => m.PitchComponent),
       },
       {
         path: '',

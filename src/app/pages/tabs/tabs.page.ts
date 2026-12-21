@@ -26,7 +26,7 @@ import {
 import { RefFreqService } from 'src/app/services/ref-freq.service';
 import { SoundsService } from 'src/app/services/sounds.service';
 import { addIcons } from 'ionicons';
-import { close, musicalNote, musicalNotes, optionsOutline, pulseOutline, settingsOutline, textOutline, volumeHighOutline, moonOutline, eyeOutline, languageOutline } from 'ionicons/icons';
+import { checkmarkOutline, close, musicalNote, musicalNotes, optionsOutline, pulseOutline, settingsOutline, textOutline, volumeHighOutline, moonOutline, eyeOutline, languageOutline } from 'ionicons/icons';
 import {
   ActivitySessionService
 } from 'src/app/core/activity/activity-session.service';
@@ -35,7 +35,7 @@ import { initialDarkMode } from '../../services/dark-mode-preference';
 
 const MODE_ROUTES = {
   instrument: 'exercise',
-  tuner: 'intonation',
+  tuner: 'tuner',
 } as const;
 type ExerciseMode = keyof typeof MODE_ROUTES;
 
@@ -59,6 +59,7 @@ const INSTRUMENT_OPTIONS = ['trumpet', 'clarinet', 'oboe', 'flute'] as const;
 export class TabsComponent implements OnInit, OnDestroy {
   private routerSub?: Subscription;
   exerciseMode: ExerciseMode = 'instrument';
+  practiceDisplay: 'fingering' | 'tuner' = 'fingering';
   selectedInstrument = 'trumpet';
   useFlatsAndSharps = false;
   useDynamics = false;
@@ -70,8 +71,8 @@ export class TabsComponent implements OnInit, OnDestroy {
   readonly brandIcon = APP_BRAND_ICON;
   readonly brandIconSrcSetMobile = APP_BRAND_ICON_SRCSET_MOBILE;
   readonly brandIconSrcSetNav = APP_BRAND_ICON_SRCSET_NAV;
-  instrumentSelectInterfaceOptions = { cssClass: 'settings-select-overlay' };
-  nomenclatureSelectInterfaceOptions = { cssClass: 'settings-select-overlay' };
+  readonly popoverSelectInterfaceOptions = { cssClass: 'settings-select-overlay' };
+  readonly languageSelectInterfaceOptions = { cssClass: 'settings-select-overlay' };
 
   constructor(
     private tabsService: TabsService,
@@ -86,7 +87,7 @@ export class TabsComponent implements OnInit, OnDestroy {
   @ViewChild('tabs', { static: false }) tabs: IonTabs | undefined;
 
   ngOnInit(): void {
-    addIcons({ close, musicalNote, musicalNotes, optionsOutline, pulseOutline, settingsOutline, textOutline, volumeHighOutline, moonOutline, eyeOutline, languageOutline });
+    addIcons({ checkmarkOutline, close, musicalNote, musicalNotes, optionsOutline, pulseOutline, settingsOutline, textOutline, volumeHighOutline, moonOutline, eyeOutline, languageOutline });
     this.refFrequencyService.getRefFrequency().subscribe(value => {
       this.refFrequencyValue$ = value;
     });
@@ -149,6 +150,7 @@ export class TabsComponent implements OnInit, OnDestroy {
     const { mode, instrument } = this.parseStoredModeAndInstrument();
     this.exerciseMode = mode;
     this.selectedInstrument = instrument;
+    this.practiceDisplay = localStorage.getItem('practiceDisplay') === 'tuner' ? 'tuner' : 'fingering';
     this.applyExerciseModeToSounds();
     this.useFlatsAndSharps = this.retrieveAndParseFromLocalStorage('useFlatsAndSharps', false);
     this.useDynamics = this.retrieveAndParseFromLocalStorage('useDynamics', false);
@@ -209,22 +211,17 @@ export class TabsComponent implements OnInit, OnDestroy {
     }
   }
 
-  async switchMode(event: CustomEvent) {
-    const mode = event.detail.value;
-    if (!isExerciseMode(mode)) {
+  async selectMode(mode: ExerciseMode): Promise<void> {
+    if (this.isDisabled()) {
       return;
     }
 
-    this.exerciseMode = mode;
-    this.applyExerciseModeToSounds();
-
-    if (mode !== 'instrument') {
-      await this.prepareTunerMedia();
-    } else {
-      await this.prepareExerciseMedia();
+    if (mode !== 'tuner') {
+      void this.soundsService.unlockAudio();
     }
 
     await this.openActivity(mode);
+    await this.closeMenu();
   }
 
   async openActivity(mode: ExerciseMode): Promise<void> {
@@ -233,6 +230,10 @@ export class TabsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (mode === 'tuner') {
+      // Unlock shared audio during the navigation gesture when the browser requires it.
+      void this.soundsService.unlockAudio();
+    }
     if (this.activitySession.isActive) {
       await this.activitySession.cancel('superseded');
     }
@@ -255,6 +256,17 @@ export class TabsComponent implements OnInit, OnDestroy {
     this.selectedInstrument = value;
     this.applyExerciseModeToSounds();
     this.saveStateToLocalStorage();
+    this.emitSettingsUpdated();
+  }
+
+  changePracticeDisplay(event: CustomEvent<{ value: string }>): void {
+    const { value } = event.detail;
+    if (this.isDisabled() || (value !== 'fingering' && value !== 'tuner')) {
+      return;
+    }
+
+    this.practiceDisplay = value;
+    localStorage.setItem('practiceDisplay', value);
     this.emitSettingsUpdated();
   }
 
@@ -285,15 +297,6 @@ export class TabsComponent implements OnInit, OnDestroy {
     this.emitSettingsUpdated();
   }
 
-  async prepareExerciseMedia() {
-    await this.soundsService.unlockAudio();
-  }
-
-  async prepareTunerMedia() {
-    // The active activity controller acquires microphone access from the
-    // trusted Start gesture. The settings view only unlocks shared audio.
-    await this.soundsService.unlockAudio();
-  }
 
   async openPrivacy(): Promise<void> {
     await this.closeMenu();

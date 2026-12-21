@@ -5,93 +5,100 @@
  * Licensed under the GNU Affero General Public License v3.0.
  * See the LICENSE file for more details.
  */
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit, ViewChild } from '@angular/core';
-import { IonicModule, ViewDidEnter, ViewDidLeave } from '@ionic/angular';
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
+
 import { CommonModule } from '@angular/common';
-import { ScrollImageComponent } from '../../components/scroll-image-selector/scroll-image-selector.component';
-import { ChromaticTunerComponent } from 'src/app/components/chromatic-tuner/chromatic-tuner.component';
-import { RefFreqService } from 'src/app/services/ref-freq.service';
-import { TabsService } from 'src/app/services/tabs.service';
-import { Router } from '@angular/router';
+import { Component, HostListener, OnDestroy } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { IonicModule } from '@ionic/angular';
+import { ChromaticTunerComponent } from '../../components/chromatic-tuner/chromatic-tuner.component';
+import { PitchService } from '../../services/pitch.service';
+import { RefFreqService } from '../../services/ref-freq.service';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 @Component({
   selector: 'app-pitchlite',
-  templateUrl: 'pitchlite.page.html',
-  styleUrls: ['pitchlite.page.scss'],
+  templateUrl: './pitchlite.page.html',
+  styleUrls: ['./pitchlite.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonicModule, FontAwesomeModule, ScrollImageComponent, CommonModule, ChromaticTunerComponent],
+  imports: [CommonModule, IonicModule, ChromaticTunerComponent, TranslatePipe]
 })
-/**
- * PitchComponent class represents the pitch detection interface of the music education application.
- */
-export class PitchComponent implements OnInit, ViewDidEnter, ViewDidLeave {
-  @ViewChild(ChromaticTunerComponent) private chromaticTuner!: ChromaticTunerComponent;
+export class PitchComponent implements OnDestroy {
+  readonly referenceA4Hz$ = this.refFreqService.getRefFrequency();
+  readonly pitchHz$ = this.pitchService.pitch$;
+  starting = false;
+  microphoneFailed = false;
+  needsGesture = false;
+  noteNames = localStorage.getItem('language') ?? 'en';
 
-  /**
-   * The reference frequency value for tuning.
-   */
-  refFrequencyValue$!: number;
+  private visible = false;
+  private microphone?: AbortController;
+  private opening?: Promise<void>;
 
-  /**
-   * Indicates whether pitch detection is currently active.
-   * @default false
-   */
-  detecting = false;
-
-  /**
-   * Creates an instance of PitchComponent.
-   * @param refFreqService - The service for managing reference frequency.
-   * @param tabsService - The service for managing tab states.
-   * @param router - The router for navigation.
-   */
   constructor(
-    private refFreqService: RefFreqService,
-    private tabsService: TabsService,
-    private router: Router
-  ) { }
+    private readonly refFreqService: RefFreqService,
+    private readonly pitchService: PitchService
+  ) {}
 
-  /**
-   * Lifecycle hook that is called after the component has been initialized.
-   * Retrieves the reference frequency from the service.
-   * @returns void
-   */
-  ngOnInit(): void {
-    this.refFreqService.getRefFrequency().subscribe(value => {
-      this.refFrequencyValue$ = value;
-    });
+  get detecting(): boolean {
+    return !!this.microphone && !this.starting;
   }
 
-  /**
-   * Lifecycle hook that is called when the view has entered.
-   * Starts the chromatic tuner and sets detecting to true.
-   * @returns void
-   */
-  async ionViewDidEnter() {
-    this.detecting = true;
-    await this.chromaticTuner.start();
-    // Optionally disable tabs while detecting
-    // this.tabsService.setDisabled(true);
+  @HostListener('window:mei-settings-updated')
+  refreshNoteNames(): void {
+    this.noteNames = localStorage.getItem('language') ?? 'en';
   }
 
-  /**
-   * Lifecycle hook that is called when the view is about to leave.
-   * Stops the chromatic tuner and sets detecting to false.
-   * @returns void
-   */
-  ionViewDidLeave() {
-    this.detecting = false;
-    this.chromaticTuner.stop();
-    // Optionally enable tabs after detecting
-    // this.tabsService.setDisabled(false);
+  ionViewDidEnter(): Promise<void> {
+    this.visible = true;
+    // A browser can open the tuner directly before any interaction has unlocked Web Audio.
+    const browser = navigator as Navigator & { userActivation?: { hasBeenActive: boolean } };
+    this.needsGesture = !Capacitor.isNativePlatform() && browser.userActivation?.hasBeenActive === false;
+    return this.needsGesture ? Promise.resolve() : this.start();
   }
 
-  /**
-   * Navigates to the user profile page.
-   * @returns void
-   */
-  goToProfile() {
-    this.router.navigate(['/profile']);
+  async start(): Promise<void> {
+    if (this.opening) {
+      await this.opening;
+    }
+    if (!this.visible || this.microphone) {
+      return;
+    }
+
+    const microphone = new AbortController();
+    this.microphone = microphone;
+    this.starting = true;
+    this.microphoneFailed = false;
+    this.needsGesture = false;
+    this.opening = this.openMicrophone(microphone);
+    try {
+      await this.opening;
+    } finally {
+      this.opening = undefined;
+      this.starting = false;
+    }
+  }
+
+  ionViewWillLeave(): void {
+    this.visible = false;
+    this.microphone?.abort();
+    this.microphone = undefined;
+  }
+
+  ngOnDestroy(): void {
+    this.ionViewWillLeave();
+  }
+
+  private async openMicrophone(microphone: AbortController): Promise<void> {
+    try {
+      const session = await this.pitchService.acquire(microphone.signal);
+      if (microphone.signal.aborted) {
+        await session.release();
+      }
+    } catch {
+      if (!microphone.signal.aborted) {
+        this.microphone = undefined;
+        this.microphoneFailed = true;
+      }
+    }
   }
 }

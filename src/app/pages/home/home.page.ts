@@ -92,7 +92,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   private readonly subscriptions = new Subscription();
   private readonly boundRefreshSettings = () => this.handleSettingsUpdated();
 
-  exerciseMode: 'instrument' | 'tuner' = 'instrument';
+  private showTuner = false;
   selectedInstrument: LegacyInstrumentId = 'trumpet';
   language = 'en';
   NOTES: string[][] = [];
@@ -124,13 +124,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   trumpetBtns: number[] = [];
   refFrequencyValue$ = 440;
   showIOSWebAudioHint = false;
-  pitchCents = 0;
-  pitchAccuracyClass: 'in-tune' | 'close' | 'far' | 'waiting' = 'waiting';
-  private pitchFeedbackKey: MessageKey = 'waiting';
-  get pitchFeedbackLabel(): string {
-    return this.i18n.message(this.pitchFeedbackKey);
-  }
-  pitchBarPosition = 50;
   tunerPitchHz = 0;
   collectedMeansObject: { [key: string]: number[] } = {};
 
@@ -216,7 +209,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       cycles: MAXCYCLES,
       includeAccidentals: this.useFlatsAndSharps,
       useDynamics: this.useDynamics,
-      pitchDisplay: 'target',
+      pitchDisplay: this.isTunerExercise() ? 'chromatic' : 'off',
       referenceA4Hz: this.refFrequencyValue$
     };
 
@@ -301,22 +294,9 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       this.renderFingering(state.target);
     }
 
-    if (this.isTunerExercise()) {
-      this.tunerPitchHz = state.phase === 'playing'
-        ? state.chromaticPitchHz ?? 0
-        : 0;
-    } else if (state.phase === 'listening') {
-      this.setPitchFeedbackWaiting('listen');
-    } else if (state.phase === 'preparing' || !state.pitchFeedback) {
-      this.setPitchFeedbackWaiting('waiting');
-    } else if (state.pitchFeedback.kind === 'unvoiced') {
-      this.setPitchFeedbackWaiting('waiting');
-    } else {
-      this.renderPitchFeedback(
-        state.pitchFeedback.cents,
-        state.pitchFeedback.band
-      );
-    }
+    this.tunerPitchHz = this.isTunerExercise() && state.phase === 'playing'
+      ? state.chromaticPitchHz ?? 0
+      : 0;
 
     this.cdr.markForCheck();
   }
@@ -341,38 +321,11 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private renderPitchFeedback(
-    cents: number,
-    band: 'in-tune' | 'close' | 'far'
-  ): void {
-    this.pitchCents = cents;
-    const clampedCents = Math.max(-50, Math.min(50, cents));
-    this.pitchBarPosition = 50 + clampedCents;
-    this.pitchAccuracyClass = band;
-    this.pitchFeedbackKey = band === 'in-tune'
-      ? 'inTune'
-      : cents > 0
-        ? band === 'close' ? 'sharp' : 'farSharp'
-        : band === 'close' ? 'flat' : 'farFlat';
-  }
-
   private resetExerciseView(): void {
     this.currentAction = '';
     this.currentBeat = -1;
     this.tunerPitchHz = 0;
-    this.resetPitchFeedback();
     this.resetInstrumentVisual();
-  }
-
-  private setPitchFeedbackWaiting(label: MessageKey): void {
-    this.pitchCents = 0;
-    this.pitchAccuracyClass = 'waiting';
-    this.pitchFeedbackKey = label;
-    this.pitchBarPosition = 50;
-  }
-
-  private resetPitchFeedback(): void {
-    this.setPitchFeedbackWaiting('waiting');
   }
 
   private resetInstrumentVisual(): void {
@@ -384,11 +337,8 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private loadStateFromLocalStorage(): void {
-    const { instrument } = this.parseStoredModeAndInstrument();
-    // The exercise route is the PLP host. Target intonation now has its own
-    // controller and route instead of entering PLP's chromatic display mode.
-    this.exerciseMode = 'instrument';
-    this.selectedInstrument = instrument;
+    this.showTuner = localStorage.getItem('practiceDisplay') === 'tuner';
+    this.selectedInstrument = this.loadStoredInstrument();
     this.applyExerciseConfiguration();
     this.useFlatsAndSharps = this.retrieveAndParseFromLocalStorage(
       'useFlatsAndSharps',
@@ -400,26 +350,16 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     this.applyDarkMode(this.isDarkMode);
   }
 
-  private parseStoredModeAndInstrument(): {
-    mode: 'instrument' | 'tuner';
-    instrument: LegacyInstrumentId;
-  } {
+  private loadStoredInstrument(): LegacyInstrumentId {
     const savedMode = localStorage.getItem('mode');
     const savedInstrument = localStorage.getItem('selectedInstrument');
     const isInstrument = (value: string | null): value is LegacyInstrumentId =>
       value === 'trumpet' || value === 'clarinet' || value === 'oboe' || value === 'flute';
 
-    let mode: 'instrument' | 'tuner' = 'instrument';
-    let instrument: LegacyInstrumentId = 'trumpet';
-    if (isInstrument(savedInstrument)) {
-      instrument = savedInstrument;
+    if (isInstrument(savedMode)) {
+      return savedMode;
     }
-    if (savedMode === 'tuner' || savedInstrument === 'tuner') {
-      mode = 'tuner';
-    } else if (isInstrument(savedMode)) {
-      instrument = savedMode;
-    }
-    return { mode, instrument };
+    return isInstrument(savedInstrument) ? savedInstrument : 'trumpet';
   }
 
   private handleSettingsUpdated(): void {
@@ -572,7 +512,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
     localStorage.setItem('selectedInstrument', this.selectedInstrument);
     localStorage.setItem('useFlatsAndSharps', JSON.stringify(this.useFlatsAndSharps));
     localStorage.setItem('useDynamics', JSON.stringify(this.useDynamics));
-    localStorage.setItem('mode', this.exerciseMode);
     localStorage.setItem('refFrequencyValue', String(this.refFrequencyValue$));
     this.saveNotes();
   }
@@ -623,7 +562,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   isTunerExercise(): boolean {
-    return this.exerciseMode === 'tuner';
+    return this.showTuner;
   }
 
   getNoteImg(note: number): string {

@@ -7,7 +7,7 @@
 -->
 
 <div class="chromatic-tuner" dir="ltr" role="img"
-    [attr.aria-label]="currentNote ? ('tuner' | translate) + ' · ' + currentNote + ' · ' + ('cents' | translate:{ value: currentCents }) : ('noSignal' | translate)">
+    [attr.aria-label]="currentNote ? ('tuner' | translate) + ' · ' + displayedNote + ' · ' + ('cents' | translate:{ value: currentCents }) : ('noSignal' | translate)">
     <div class="tuner" #tunerSurface>
         <svg class="tuner-img" xmlns="http://www.w3.org/2000/svg" width="347" height="309" viewBox="0 0 347 309" fill="none">
             <path
@@ -114,15 +114,7 @@
                     stroke-linecap="round" />
             </g>
 
+            <text *ngIf="currentNote" class="tuner-note" x="176" y="303" text-anchor="middle">{{ displayedNote }}</text>
         </svg>
     </div>
-    <!-- <div class="numeric-values">
-        <ng-container *ngIf="pitch$ | async as pitch; else error">
-            {{ currentNote }}
-        </ng-container>
-        <ng-template #error>
-            <p>♩</p>
-        </ng-template>
-
-    </div> -->
 </div>

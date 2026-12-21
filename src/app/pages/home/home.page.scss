@@ -475,71 +475,6 @@ ion-segment-button {
   }
 }
 
-.pitch-feedback {
-  width: 100%;
-  max-width: 480px;
-  min-height: 52px;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.04);
-  box-sizing: border-box;
-}
-
-.pitch-feedback-label {
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #555;
-}
-
-.pitch-bar {
-  position: relative;
-  width: 100%;
-  height: 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff5252 0%, #ffc107 35%, #4caf50 50%, #ffc107 65%, #ff5252 100%);
-  overflow: hidden;
-}
-
-.pitch-marker {
-  position: absolute;
-  top: -3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #222;
-  border: 2px solid white;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transform: translateX(-50%);
-}
-
-.pitch-feedback.in-tune {
-  background: rgba(76, 175, 80, 0.12);
-  .pitch-feedback-label { color: #4caf50; }
-}
-
-.pitch-feedback.close {
-  background: rgba(255, 193, 7, 0.12);
-  .pitch-feedback-label { color: #d4a017; }
-}
-
-.pitch-feedback.far {
-  background: rgba(255, 82, 82, 0.12);
-  .pitch-feedback-label { color: #ff5252; }
-}
-
-.pitch-feedback.waiting {
-  background: rgba(0, 0, 0, 0.04);
-  .pitch-feedback-label { color: #888; }
-  .pitch-marker { opacity: 0.45; }
-}
-
 .bottom {
   flex: 0 0 auto;
   display: flex;
@@ -662,29 +597,6 @@ ion-segment-button {
     justify-content: flex-start;
     gap: 6px;
     overflow: hidden;
-  }
-
-  .wrapper.is-playing .stage-notation .pitch-feedback {
-    flex: 0 0 auto;
-    min-height: 44px;
-    max-width: none;
-    padding: 6px 10px;
-    gap: 4px;
-  }
-
-  .wrapper.is-playing .stage-notation .pitch-feedback-label {
-    font-size: 0.72rem;
-    line-height: 1.1;
-  }
-
-  .wrapper.is-playing .stage-notation .pitch-bar {
-    height: 10px;
-  }
-
-  .wrapper.is-playing .stage-notation .pitch-marker {
-    width: 14px;
-    height: 14px;
-    top: -2px;
   }
 
   .wrapper.is-playing .stage-notation .score {

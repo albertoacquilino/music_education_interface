@@ -58,12 +58,12 @@ describe('TabsComponent activity selection', () => {
     component.ngOnDestroy();
   });
 
-  it('selects the target-intonation activity route', async () => {
+  it('selects the standalone tuner route', async () => {
     await component.openActivity('tuner');
 
     expect(router.navigate).toHaveBeenCalledOnceWith([
       '/home',
-      'intonation'
+      'tuner'
     ]);
     expect(component.exerciseMode).toBe('tuner');
     expect(localStorage.getItem('mode')).toBe('tuner');
@@ -87,11 +87,25 @@ describe('TabsComponent activity selection', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('keeps both exercise routes instead of redirecting intonation to PLP', () => {
-    router.url = '/home/intonation';
+  it('honors a direct link to the tuner', () => {
+    router.url = '/home/tuner';
     component.ngOnInit();
 
     expect(component.exerciseMode).toBe('tuner');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('stores the practice display without changing the activity route or the instrument', () => {
+    localStorage.setItem('mode', 'instrument');
+    localStorage.setItem('selectedInstrument', 'flute');
+    component.ngOnInit();
+
+    component.changePracticeDisplay(new CustomEvent('ionChange', { detail: { value: 'tuner' } }));
+
+    expect(component.practiceDisplay).toBe('tuner');
+    expect(localStorage.getItem('practiceDisplay')).toBe('tuner');
+    expect(localStorage.getItem('mode')).toBe('instrument');
+    expect(localStorage.getItem('selectedInstrument')).toBe('flute');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });

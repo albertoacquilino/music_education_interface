@@ -210,13 +210,32 @@ describe('HomePage activity host', () => {
       beatsPerPhase: 4,
       cycles: 12,
       referenceA4Hz: 450,
-      pitchDisplay: 'target'
+      pitchDisplay: 'off'
     }));
     expect(context.audio).toBe(sounds);
     expect(context.pitch).toBe(pitch);
     expect(sounds.unlockFromUserGesture).not.toHaveBeenCalled();
     expect(pitch.acquire).not.toHaveBeenCalled();
     expect(tabs.setDisabled).toHaveBeenCalledWith(true);
+  });
+
+  it('uses the restored chromatic display with the selected instrument and range', async () => {
+    page.ngAfterViewInit();
+    localStorage.setItem('selectedInstrument', 'flute');
+    localStorage.setItem('practiceDisplay', 'tuner');
+    window.dispatchEvent(new CustomEvent('mei-settings-updated'));
+    page.changeLowNote(15);
+    page.changeHighNote(17);
+
+    await page.startStop();
+
+    expect(page.isTunerExercise()).toBeTrue();
+    expect(session.start.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+      instrumentId: 'flute-c',
+      lowNoteIndex: 15,
+      highNoteIndex: 17,
+      pitchDisplay: 'chromatic'
+    }));
   });
 
   it('renders typed controller snapshots without deciding phase transitions', () => {
@@ -253,17 +272,11 @@ describe('HomePage activity host', () => {
       sessionId: 'test',
       state: {
         ...state,
-        phase: 'playing',
-        pitchFeedback: {
-          kind: 'voiced',
-          frequencyHz: target.expectedSoundingFrequencyHz,
-          cents: 0,
-          band: 'in-tune'
-        }
+        phase: 'playing'
       }
     });
     expect(page.currentAction).toBe('Play');
-    expect(page.pitchFeedbackLabel).toBe('In Tune');
+    expect(page.tunerPitchHz).toBe(0);
   });
 
   it('handles one terminal result as view cleanup', () => {
