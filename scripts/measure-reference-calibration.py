@@ -50,7 +50,10 @@ def spectral(y,start):
 
 folder=Path(sys.argv[1] if len(sys.argv)>1 else str(Path(tempfile.gettempdir())/'reference-calibration-renders'))
 root=Path(__file__).resolve().parents[1];cache={};results=[]
-for meta in sorted(folder.glob('*.json')):
+captures = sorted(folder.glob('*.json'))
+if len(captures) != 52:
+    sys.exit(f'Expected 52 calibration captures in {folder}, found {len(captures)}')
+for meta in captures:
  r=json.loads(meta.read_text());y=np.fromfile(meta.with_suffix('.f32'),dtype='<f4').reshape(-1,2).astype(float)
  path=root/'src'/r['path']
  if str(path) not in cache:cache[str(path)]=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-ac','2','-ar','48000','-f','f32le','pipe:1']),dtype='<f4').reshape(-1,2).astype(float)
@@ -66,5 +69,4 @@ for meta in sorted(folder.glob('*.json')):
 with (folder/'pitch-results.csv').open('w',newline='') as f:
  w=csv.DictWriter(f,fieldnames=list(results[0]));w.writeheader();w.writerows(results)
 print('Rendered files',len(results),'maximum correction-transfer error cents',max(abs(x['transfer_error_cents']) for x in results),'maximum target residual cents',max(abs(x['target_residual_cents']) for x in results))
-assert len(results)==52
 assert max(abs(x['transfer_error_cents']) for x in results)<5
